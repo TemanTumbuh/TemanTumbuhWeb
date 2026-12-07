@@ -67,6 +67,8 @@ export default function FeedLayout() {
               isLoadingMore={feed.isLoadingMore}
               loadMoreError={feed.loadMoreError}
               activeCategoryName={activeCategoryObj?.name ?? null}
+              activeCategoryId={activeCategoryObj?.id ?? null}
+              categories={categories}
             />
           </motion.div>
 

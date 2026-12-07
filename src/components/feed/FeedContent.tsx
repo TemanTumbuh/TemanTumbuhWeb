@@ -6,7 +6,7 @@ import PostInput from "./posts/PostInput";
 import PostCard from "./posts/PostCard";
 import PostCardSkeleton from "./posts/PostCardSkeleton";
 import type { User } from "@/types/feed.types";
-import type { Post } from "@/types/post.types";
+import type { Category, Post } from "@/types/post.types";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import { friendlyError } from "@/lib/http/friendlyError";
@@ -24,6 +24,8 @@ interface FeedContentProps {
   loadMoreError: boolean;
   /** Nama kategori yang sedang difilter, null = semua. */
   activeCategoryName: string | null;
+  activeCategoryId: string | null;
+  categories: Category[];
 }
 
 export default function FeedContent({
@@ -38,6 +40,8 @@ export default function FeedContent({
   isLoadingMore,
   loadMoreError,
   activeCategoryName,
+  activeCategoryId,
+  categories,
 }: FeedContentProps) {
   // Gagal total hanya bila belum ada post sama sekali; kalau halaman
   // berikutnya yang gagal, post yang sudah tampil tetap dibiarkan.
@@ -46,7 +50,12 @@ export default function FeedContent({
 
   return (
     <main className="space-y-6">
-      <PostInput currentUser={currentUser} isLoggedIn={isLoggedIn} />
+      <PostInput
+        currentUser={currentUser}
+        isLoggedIn={isLoggedIn}
+        categories={categories}
+        defaultCategoryId={activeCategoryId}
+      />
 
       {isLoading && (
         <div className="space-y-6" aria-busy="true" aria-label="Memuat postingan">
@@ -85,7 +94,12 @@ export default function FeedContent({
       {!isLoading && posts.length > 0 && (
         <div className="space-y-6">
           {posts.map((post) => (
-            <PostCard key={post.id} post={post} isLoggedIn={isLoggedIn} />
+            <PostCard
+              key={post.id}
+              post={post}
+              isLoggedIn={isLoggedIn}
+              currentUser={currentUser}
+            />
           ))}
         </div>
       )}
