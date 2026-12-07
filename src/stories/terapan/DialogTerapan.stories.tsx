@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import ConfirmDialog from "@/components/admin/shared/ConfirmDialog";
 import CategoryFormDialog from "@/components/admin/categories/CategoryFormDialog";
@@ -56,10 +57,14 @@ function CategoryDemo() {
   );
 }
 
+// Dialog profil memakai useMutation, jadi butuh QueryClient. Tombol Simpan di
+// Storybook memanggil API sungguhan dan akan menampilkan error koneksi.
+const storyQueryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
 function ProfileDemo() {
   const [open, setOpen] = useState(true);
   return (
-    <>
+    <QueryClientProvider client={storyQueryClient}>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         Edit Profil
       </Button>
@@ -74,11 +79,11 @@ function ProfileDemo() {
             bio: "Self-care advocate",
             role: "user",
           }}
-          onSave={() => setOpen(false)}
+          onSaved={() => setOpen(false)}
           onClose={() => setOpen(false)}
         />
       )}
-    </>
+    </QueryClientProvider>
   );
 }
 

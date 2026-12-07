@@ -61,7 +61,8 @@ function Stat({ value, label, delay }: StatProps) {
 
 interface ProfileHeaderProps {
   user: User;
-  stats: ProfileStats;
+  /** Null = statistik belum tersedia dari server; angka disembunyikan. */
+  stats: ProfileStats | null;
   onEdit: () => void;
 }
 
@@ -129,7 +130,7 @@ export default function ProfileHeader({
           variants={item}
           className="mt-6 flex items-end justify-center gap-10 sm:justify-start sm:gap-12"
         >
-          <Stat value={stats.posts} label="postingan" delay={0.35} />
+          {stats && <Stat value={stats.posts} label="postingan" delay={0.35} />}
           {joinedLabel && (
             <div className="text-center sm:text-left">
               <dt className="text-xs text-sage-500 sm:text-sm">Bergabung sejak</dt>

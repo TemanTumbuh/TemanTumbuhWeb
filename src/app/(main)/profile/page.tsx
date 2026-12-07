@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Grid3x3 } from "lucide-react";
+import { Grid3x3, Sprout } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { getPostsByUser, getProfileStats } from "@/lib/feedHelpers";
-import type { User } from "@/types/feed.types";
+import { normalizeUser, type UserDto } from "@/lib/normalize/user";
+import { getUserStats } from "@/services/userService";
+import EmptyState from "@/components/ui/EmptyState";
 import ProfileHeader from "@/components/profile/ProfileHeader";
-import ProfilePostGrid from "@/components/profile/ProfilePostGrid";
 import EditProfileDialog from "@/components/profile/EditProfileDialog";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -46,20 +47,18 @@ export default function ProfilePage() {
     }
   }, [isReady, isLoggedIn, router]);
 
-  const posts = useMemo(
-    () => (currentUser ? getPostsByUser(currentUser.id) : []),
-    [currentUser],
-  );
-  const stats = useMemo(
-    () =>
-      currentUser
-        ? getProfileStats(currentUser.id)
-        : { posts: 0 },
-    [currentUser],
-  );
+  // Jumlah postingan dari /api/users/:id/stats. Sebelum server dev di-deploy
+  // ulang endpoint ini 404 → angka disembunyikan, bukan ditampilkan palsu.
+  const statsQuery = useQuery({
+    queryKey: ["users", currentUser?.id, "stats"],
+    queryFn: ({ signal }) => getUserStats(currentUser!.id, signal),
+    enabled: !!currentUser,
+    retry: false,
+  });
+  const stats = statsQuery.data ? { posts: statsQuery.data.postsCount } : null;
 
-  const handleSave = (patch: Partial<User>) => {
-    updateUser(patch);
+  const handleSaved = (dto: UserDto) => {
+    updateUser(normalizeUser(dto));
     setIsEditOpen(false);
   };
 
@@ -101,7 +100,12 @@ export default function ProfilePage() {
           </motion.div>
 
           <div className="mt-6">
-            <ProfilePostGrid posts={posts} />
+            {/* Riwayat postingan menunggu filter per user di backend (gap N7). */}
+            <EmptyState
+              icon={<Sprout size={26} />}
+              title="Riwayat postingan segera hadir"
+              description="Untuk sementara, postinganmu bisa dilihat di Feed bersama postingan teman-teman lain."
+            />
           </div>
 
           {/* Dirender hanya saat terbuka: mount/unmount yang mengurus reset
@@ -109,7 +113,7 @@ export default function ProfilePage() {
           {isEditOpen && (
             <EditProfileDialog
               user={currentUser}
-              onSave={handleSave}
+              onSaved={handleSaved}
               onClose={() => setIsEditOpen(false)}
             />
           )}
