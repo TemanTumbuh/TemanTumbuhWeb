@@ -38,6 +38,16 @@ export class ApiError extends Error {
     return new ApiError({ message, status: 0, isNetworkError: true });
   }
 
+  /** Server tidak membalas dalam batas waktu (lihat ./timeout). */
+  static timeout(): ApiError {
+    return new ApiError({
+      message: "Server terlalu lama merespons. Coba lagi sebentar lagi.",
+      status: 0,
+      code: "TIMEOUT",
+      isNetworkError: true,
+    });
+  }
+
   /**
    * Bangun dari body JSON error backend. Menangani dua bentuk:
    *  - `{ success: false, message }`                         (error bisnis)

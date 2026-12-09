@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 
 import CategorySidebar, { ALL_CATEGORIES } from "./CategorySidebar";
 import FeedContent from "./FeedContent";
@@ -23,38 +22,23 @@ export default function FeedLayout() {
   const feed = useFeedPosts(activeCategoryObj?.id ?? null);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.45,
-        ease: "easeOut",
-      }}
-      className="pb-12 pt-24"
-    >
+    // Animasi CSS (.enter di globals.css), bukan framer initial: feed tetap
+    // terlihat walau JavaScript belum selesai dimuat.
+    <div className="enter enter-up-sm pt-24 pb-12 [--enter-duration:0.45s]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr_320px]">
           {/* LEFT */}
-          <motion.div
-            initial={{ opacity: 0, x: -14 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.08 }}
-          >
+          <div className="enter enter-left [--enter-delay:0.08s] [--enter-duration:0.45s]">
             <CategorySidebar
               categories={categories}
               isLoading={categoriesLoading}
               activeCategory={activeCategory}
               onSelectCategory={setActiveCategory}
             />
-          </motion.div>
+          </div>
 
           {/* CENTER */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 }}
-            className="min-w-0"
-          >
+          <div className="enter enter-up-sm min-w-0 [--enter-delay:0.12s] [--enter-duration:0.45s]">
             <FeedContent
               posts={feed.posts}
               isLoggedIn={isLoggedIn}
@@ -70,19 +54,14 @@ export default function FeedLayout() {
               activeCategoryId={activeCategoryObj?.id ?? null}
               categories={categories}
             />
-          </motion.div>
+          </div>
 
           {/* RIGHT */}
-          <motion.div
-            initial={{ opacity: 0, x: 14 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.16 }}
-            className="hidden lg:block"
-          >
+          <div className="enter enter-right hidden [--enter-delay:0.16s] [--enter-duration:0.45s] lg:block">
             <CommunitySidebar />
-          </motion.div>
+          </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

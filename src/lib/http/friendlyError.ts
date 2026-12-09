@@ -13,6 +13,7 @@ export function friendlyError(
   fallback = "Terjadi kesalahan. Coba lagi sebentar lagi.",
 ): string {
   if (err instanceof ApiError) {
+    if (err.code === "TIMEOUT") return err.message;
     if (err.isNetworkError) {
       return "Tidak bisa terhubung ke server. Periksa koneksi internetmu, lalu coba lagi.";
     }

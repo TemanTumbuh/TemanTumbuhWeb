@@ -162,3 +162,48 @@
     outline: none;
   }
 }
+
+/*
+ * Animasi masuk untuk konten yang terlihat saat halaman pertama dibuka.
+ *
+ * Sengaja CSS, bukan framer-motion `initial`: framer merender HTML awal
+ * dengan `opacity:0` dan baru menampilkannya setelah JavaScript selesai
+ * hydrate. Saat JS lambat (mode dev, jaringan pelan, tab baru di latar
+ * belakang) halaman jadi blank lama. Animasi CSS jalan langsung dari HTML.
+ *
+ * Pakai: class `enter` + varian arah, jeda via `style={{ "--enter-delay": "0.2s" }}`.
+ */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: var(--enter-from, none);
+  }
+}
+
+@layer utilities {
+  .enter {
+    animation: enter var(--enter-duration, 0.6s) ease-out var(--enter-delay, 0s) backwards;
+  }
+  .enter-up {
+    --enter-from: translateY(40px);
+  }
+  .enter-up-sm {
+    --enter-from: translateY(14px);
+  }
+  .enter-left {
+    --enter-from: translateX(-14px);
+  }
+  .enter-right {
+    --enter-from: translateX(14px);
+  }
+  .enter-scale {
+    --enter-from: scale(0.8);
+  }
+}
+
+/* Selaras dengan MotionConfig reducedMotion="user": hanya fade, tanpa gerak. */
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    --enter-from: none;
+  }
+}

@@ -16,8 +16,14 @@ import {
   clearSession,
   getRefreshToken,
   REFRESH_TOKEN_KEY,
+  setAccessToken,
   setSession,
 } from "@/lib/auth/tokenStore";
+import {
+  announceAccessToken,
+  initTabSync,
+  requestAccessTokenFromOtherTabs,
+} from "@/lib/auth/tabSync";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -27,7 +33,10 @@ type SessionStatus = "restoring" | "ready";
  * Sesi login dari backend.
  *
  * Access token hanya di memori, jadi setiap kali halaman dimuat sesi
- * dipulihkan dari refresh token: `POST /auth/refresh` → `GET /auth/me`.
+ * dipulihkan: pinjam access token dari tab lain yang sudah login (lihat
+ * lib/auth/tabSync), atau bila tidak ada, `POST /auth/refresh`. Lalu
+ * `GET /auth/me` (token pinjaman yang kedaluwarsa di-refresh otomatis oleh
+ * http client).
  * Selama itu `isReady` false. Server & render client pertama sama-sama
  * "restoring" dengan user null, jadi tidak ada hydration mismatch.
  */
@@ -39,10 +48,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     let cancelled = false;
 
+    initTabSync();
+
     (async () => {
       try {
-        // Melempar bila tidak ada refresh token / token sudah dicabut.
-        await refreshAccessToken();
+        if (!getRefreshToken()) throw new Error("Belum login.");
+        const borrowed = await requestAccessTokenFromOtherTabs();
+        if (borrowed) setAccessToken(borrowed);
+        // Melempar bila token sudah dicabut.
+        else await refreshAccessToken();
         const dto = await authService.me();
         if (!cancelled) setCurrentUser(normalizeUser(dto));
       } catch {
@@ -64,6 +78,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === REFRESH_TOKEN_KEY && !e.newValue) {
+        setAccessToken(null);
         setCurrentUser(null);
       }
     };
@@ -74,6 +89,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = useCallback(async (email: string, password: string) => {
     const result = await authService.login(email, password);
     setSession(result);
+    announceAccessToken(result.accessToken);
     const user = normalizeUser(result.user);
     setCurrentUser(user);
     return user;
@@ -83,6 +99,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     async (input: Parameters<AuthContextType["register"]>[0]) => {
       const result = await authService.register(input);
       setSession(result);
+      announceAccessToken(result.accessToken);
       const user = normalizeUser(result.user);
       setCurrentUser(user);
       return user;

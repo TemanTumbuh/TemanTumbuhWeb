@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { motion } from "framer-motion";
 
 import type { Category } from "@/types/post.types";
 
@@ -90,12 +89,7 @@ export default function CategorySidebar({
 
       {/* DESKTOP SIDEBAR */}
       <aside className="sticky top-24 hidden h-fit lg:block">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="rounded-2xl border border-gray-200 bg-white p-5"
-        >
+        <div className="enter enter-up-sm rounded-2xl border border-gray-200 bg-white p-5 [--enter-delay:0.1s] [--enter-duration:0.45s]">
           <h2 className="mb-4 text-sm font-bold text-gray-900">Kategori</h2>
 
           <div className="space-y-2" aria-busy={isLoading}>
@@ -144,7 +138,7 @@ export default function CategorySidebar({
               Jangan menunggu momen yang sempurna untuk memulai perubahan.
             </p>
           </div>
-        </motion.div>
+        </div>
       </aside>
     </>
   );

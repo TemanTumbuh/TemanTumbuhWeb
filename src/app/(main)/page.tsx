@@ -37,27 +37,20 @@ export default function Home() {
     <div className="overflow-hidden">
       {/* Hero Section */}
       <section className="relative w-full max-w-360 mx-auto px-6 md:px-12 pt-24 pb-16 md:pt-40 md:pb-24 flex flex-col md:flex-row items-center justify-between gap-12 lg:gap-20">
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={staggerContainer}
-          className="flex-1 max-w-2xl z-10 w-full flex flex-col text-center md:text-left"
-        >
-          <motion.h1
-            variants={fadeInUp}
-            className="text-4xl sm:text-5xl lg:text-6xl xl:text-[76px] font-bold text-brand-900 leading-[1.1] mb-6 tracking-tight"
+        {/* Hero pakai animasi CSS (.enter di globals.css), bukan framer
+            initial: tetap terlihat walau JavaScript belum selesai dimuat. */}
+        <div className="flex-1 max-w-2xl z-10 w-full flex flex-col text-center md:text-left">
+          <h1 className="enter enter-up text-4xl sm:text-5xl lg:text-6xl xl:text-[76px] font-bold text-brand-900 leading-[1.1] mb-6 tracking-tight"
           >
             Lingkungan yang tepat <br className="hidden lg:block" />
             bisa mengubah segalanya
-          </motion.h1>
-          <motion.p
-            variants={fadeInUp}
-            className="text-[#657668] text-[16px] xl:text-[18px] max-w-115 mx-auto md:mx-0 mb-10 leading-relaxed font-medium"
+          </h1>
+          <p className="enter enter-up [--enter-delay:0.2s] text-[#657668] text-[16px] xl:text-[18px] max-w-115 mx-auto md:mx-0 mb-10 leading-relaxed font-medium"
           >
             Temukan komunitas yang mendukung pertumbuhan karaktermu. Kami
             percaya kamu adalah benih, dan komunitas adalah tanah yang subur.
-          </motion.p>
-          <motion.div variants={fadeInUp}>
+          </p>
+          <div className="enter enter-up [--enter-delay:0.4s]">
             <Link href="/register">
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -67,14 +60,10 @@ export default function Home() {
                 Gabung Komunitas <ArrowRight size={20} />
               </motion.button>
             </Link>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="flex-1 relative w-full flex justify-center md:justify-end"
+        <div className="enter enter-scale [--enter-duration:0.8s] flex-1 relative w-full flex justify-center md:justify-end"
         >
           <div className="relative w-full max-w-125 aspect-4/5 rounded-[48px] overflow-visible">
             <Image
@@ -99,7 +88,7 @@ export default function Home() {
               </span>
             </motion.div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* Tentang Kami Section */}

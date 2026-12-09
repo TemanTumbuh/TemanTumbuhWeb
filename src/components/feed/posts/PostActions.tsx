@@ -4,6 +4,7 @@ import React from "react";
 import { Heart, MessageCircle } from "lucide-react";
 import type { Post } from "@/types/post.types";
 import { useLikeStatus, useToggleLike } from "@/hooks/usePostActions";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
 
 interface PostActionsProps {
   post: Post;
@@ -19,7 +20,11 @@ export default function PostActions({
   commentsOpen,
   onToggleComments,
 }: PostActionsProps) {
-  const likeStatus = useLikeStatus(post, isLoggedIn);
+  // Status like diambil per post (backend belum mengirim likedByMe, G9).
+  // Ditunda sampai post mendekati layar supaya feed tidak menembak semua
+  // request sekaligus.
+  const { ref, inView } = useInViewOnce<HTMLDivElement>();
+  const likeStatus = useLikeStatus(post, isLoggedIn && inView);
   const toggleLike = useToggleLike(post);
 
   const liked = isLoggedIn ? (likeStatus.data?.liked ?? false) : false;
@@ -35,7 +40,7 @@ export default function PostActions({
     }`;
 
   return (
-    <div className="pt-3 border-t border-gray-100">
+    <div ref={ref} className="pt-3 border-t border-gray-100">
       <div className="flex items-center gap-2">
         <button
           type="button"
