@@ -80,9 +80,14 @@ export default function AgendaCard({
       <h4 className="text-[22px] font-semibold text-[#25362a] mb-3">
         {agenda.title}
       </h4>
-      <p className="text-[#6c7d70] text-[13px] leading-relaxed mb-6 flex-1">
-        {agenda.description}
-      </p>
+      {agenda.description ? (
+        <p className="text-[#6c7d70] text-[13px] leading-relaxed mb-6 flex-1">
+          {agenda.description}
+        </p>
+      ) : (
+        // Tanpa deskripsi, info jam & tempat tetap menempel di bawah kartu.
+        <div className="flex-1 mb-3" />
+      )}
       <div
         className={`flex flex-col gap-2 text-[12px] font-semibold text-[#546859] ${actionHref ? "mb-8" : ""}`}
       >

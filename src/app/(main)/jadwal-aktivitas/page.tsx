@@ -4,7 +4,7 @@ import AgendaContent from "@/components/agenda/AgendaContent";
 export const metadata: Metadata = {
   title: "Jadwal Aktivitas · Teman Tumbuh",
   description:
-    "Jadwal sesi rutin komunitas Teman Tumbuh: English with V, Panggung Sastra, dan Diskusi Umum.",
+    "Jadwal sesi rutin mingguan komunitas Teman Tumbuh.",
 };
 
 export default function JadwalAktivitasPage() {

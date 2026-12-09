@@ -1,24 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import type { FeedCategory } from "@/types/admin.types";
 import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
-
-type CategoryInput = Omit<FeedCategory, "id">;
+import { ApiError } from "@/lib/http";
+import { friendlyError } from "@/lib/http/friendlyError";
+import { CATEGORY_RULES, type CategoryInput } from "@/services/categoryService";
+import type { Category } from "@/types/post.types";
 
 interface CategoryFormDialogProps {
-  /** Lempar Error untuk menampilkan pesan di form (mis. slug duplikat). */
-  onSubmit: (data: CategoryInput) => Promise<void>;
+  /** Diisi = mode ubah. Kosong = buat baru. */
+  category?: Category;
+  /** Lempar error untuk menampilkan pesan di form (mis. slug duplikat). */
+  onSubmit: (data: Partial<CategoryInput>) => Promise<void>;
   onClose: () => void;
 }
 
 const FORM_ID = "category-form";
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const DEFAULT_COLOR = "#3a5a40";
 
 /** "Self Care & Wellness" → "self-care-wellness" */
 function slugify(value: string) {
@@ -27,32 +27,44 @@ function slugify(value: string) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .slice(0, CATEGORY_RULES.slugMax);
 }
 
 /**
- * Form buat kategori. Menggantikan tombol "Create Category" lama yang
- * langsung menyimpan entri dummy "New Category" tanpa bertanya — setiap klik
- * menambah duplikat dengan slug yang sama.
+ * Form buat/ubah kategori feed.
+ *
+ * Backend hanya menyimpan nama, slug, dan status aktif. Field deskripsi dan
+ * warna dari desain lama dihapus karena tidak bisa disimpan (lihat N6 di
+ * Gap Backend).
  *
  * Komponen ini HANYA dirender saat terbuka (lihat pemanggilnya), sehingga isi
  * form selalu segar tanpa perlu reset state di useEffect.
  */
 export default function CategoryFormDialog({
+  category,
   onSubmit,
   onClose,
 }: CategoryFormDialogProps) {
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  // Slug mengikuti nama sampai admin mengeditnya sendiri.
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [description, setDescription] = useState("");
-  const [color, setColor] = useState(DEFAULT_COLOR);
-  const [status, setStatus] = useState<FeedCategory["status"]>("draft");
+  const isEdit = !!category;
+  const [name, setName] = useState(category?.name ?? "");
+  const [slug, setSlug] = useState(category?.slug ?? "");
+  // Slug mengikuti nama sampai admin mengeditnya sendiri. Saat mengubah,
+  // slug lama dipertahankan supaya filter yang sudah dibagikan tidak rusak.
+  const [slugTouched, setSlugTouched] = useState(isEdit);
+  const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [slugTaken, setSlugTaken] = useState(false);
 
-  const slugInvalid = slug.length > 0 && !SLUG_PATTERN.test(slug);
+  const nameTrimmed = name.trim();
+  const nameInvalid =
+    nameTrimmed.length > 0 && nameTrimmed.length < CATEGORY_RULES.nameMin;
+  const slugInvalid =
+    slug.length > 0 &&
+    (slug.length < CATEGORY_RULES.slugMin || !CATEGORY_RULES.slugPattern.test(slug));
+  const canSubmit =
+    nameTrimmed.length >= CATEGORY_RULES.nameMin && !!slug && !slugInvalid;
 
   const handleNameChange = (value: string) => {
     setName(value);
@@ -61,21 +73,31 @@ export default function CategoryFormDialog({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim() || !slug || slugInvalid) return;
+    if (!canSubmit) return;
 
     setSubmitting(true);
     setError(null);
+    setSlugTaken(false);
+
+    // Saat mengubah, kirim hanya yang berubah.
+    const data: Partial<CategoryInput> = isEdit
+      ? {
+          ...(nameTrimmed !== category.name && { name: nameTrimmed }),
+          ...(slug !== category.slug && { slug }),
+          ...(isActive !== category.isActive && { is_active: isActive }),
+        }
+      : { name: nameTrimmed, slug, is_active: isActive };
+
+    if (isEdit && Object.keys(data).length === 0) {
+      onClose();
+      return;
+    }
 
     try {
-      await onSubmit({
-        name: name.trim(),
-        slug,
-        description: description.trim(),
-        color,
-        status,
-      });
+      await onSubmit(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan kategori.");
+      if (err instanceof ApiError && err.status === 409) setSlugTaken(true);
+      else setError(friendlyError(err, "Gagal menyimpan kategori."));
       setSubmitting(false);
     }
   };
@@ -86,19 +108,14 @@ export default function CategoryFormDialog({
       onClose={onClose}
       size="lg"
       dismissible={!submitting}
-      title="Buat Kategori"
+      title={isEdit ? "Ubah Kategori" : "Buat Kategori"}
       description="Kategori dipakai untuk mengelompokkan postingan di feed."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={submitting}>
             Batal
           </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            loading={submitting}
-            disabled={!name.trim() || !slug || slugInvalid}
-          >
+          <Button type="submit" form={FORM_ID} loading={submitting} disabled={!canSubmit}>
             {submitting ? "Menyimpan…" : "Simpan"}
           </Button>
         </>
@@ -109,9 +126,12 @@ export default function CategoryFormDialog({
           label="Nama"
           value={name}
           onChange={(e) => handleNameChange(e.target.value)}
-          maxLength={40}
+          maxLength={CATEGORY_RULES.nameMax}
           required
           placeholder="mis. Self Care"
+          error={
+            nameInvalid ? `Nama minimal ${CATEGORY_RULES.nameMin} karakter.` : undefined
+          }
         />
 
         <Input
@@ -119,57 +139,37 @@ export default function CategoryFormDialog({
           value={slug}
           onChange={(e) => {
             setSlugTouched(true);
+            setSlugTaken(false);
             setSlug(e.target.value.toLowerCase());
           }}
-          maxLength={40}
+          maxLength={CATEGORY_RULES.slugMax}
           required
           placeholder="self-care"
           className="font-mono"
           error={
-            slugInvalid
-              ? "Hanya huruf kecil, angka, dan tanda hubung (tidak di awal/akhir)."
-              : undefined
+            slugTaken
+              ? "Slug ini sudah dipakai kategori lain."
+              : slugInvalid
+                ? "Minimal 2 karakter: huruf kecil, angka, dan tanda hubung (tidak di awal/akhir)."
+                : undefined
           }
-          hint="Dipakai di URL & filter feed. Terisi otomatis dari nama."
+          hint={
+            isEdit
+              ? "Dipakai di URL & filter feed. Mengubahnya membuat tautan lama tidak berlaku."
+              : "Dipakai di URL & filter feed. Terisi otomatis dari nama."
+          }
         />
 
-        <Textarea
-          label="Deskripsi"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          maxLength={160}
-          showCount
-          placeholder="Jelaskan singkat isi kategori ini"
+        <Select
+          label="Status"
+          value={isActive ? "active" : "inactive"}
+          onChange={(e) => setIsActive(e.target.value === "active")}
+          options={[
+            { value: "active", label: "Aktif" },
+            { value: "inactive", label: "Nonaktif" },
+          ]}
+          hint="Kategori nonaktif tidak muncul di feed dan tidak bisa dipilih saat membuat postingan."
         />
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="grid gap-1.5">
-            <label htmlFor="category-color" className="text-sage-800 text-sm font-medium">
-              Warna
-            </label>
-            <div className="rounded-control ring-sage-200 flex h-11 items-center gap-3 bg-white px-3 ring-1 ring-inset">
-              <input
-                id="category-color"
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"
-              />
-              <span className="text-sage-500 font-mono text-sm uppercase">{color}</span>
-            </div>
-          </div>
-
-          <Select
-            label="Status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as FeedCategory["status"])}
-            options={[
-              { value: "draft", label: "Draft" },
-              { value: "active", label: "Active" },
-            ]}
-          />
-        </div>
 
         {error && (
           <p

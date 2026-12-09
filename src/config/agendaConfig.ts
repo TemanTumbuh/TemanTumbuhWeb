@@ -1,10 +1,9 @@
+import type { Agenda, AgendaDay } from "@/types/agenda.types";
+
 /**
- * Agenda rutin komunitas. Satu sumber untuk kartu agenda di Beranda, halaman
- * Jadwal Aktivitas, dan daftar agenda di sidebar feed.
- *
- * Masih statis: backend belum punya endpoint agenda publik (PRD F10). Saat
- * endpoint tersedia, data ini diganti hasil fetch dengan bentuk yang sama.
- * Teks disalin apa adanya dari kartu agenda Beranda sebelumnya.
+ * Bentuk tampilan agenda rutin komunitas, dipakai kartu di halaman Jadwal
+ * Aktivitas dan daftar agenda di sidebar feed. Datanya dari
+ * `GET /api/v1/agendas` (lihat `toCommunityAgenda`).
  */
 
 /** Gaya kartu, sesuai tiga kartu agenda di Beranda. */
@@ -17,7 +16,8 @@ export interface CommunityAgenda {
   /** Singkatan 3 huruf untuk tampilan ringkas (sidebar feed). */
   dayShort: string;
   title: string;
-  description: string;
+  /** Backend belum punya deskripsi (N11); kosong = paragraf tidak tampil. */
+  description?: string;
   time: string;
   place: string;
   tone: AgendaTone;
@@ -27,42 +27,34 @@ export interface CommunityAgenda {
   actionLabel: string;
 }
 
-export const COMMUNITY_AGENDA: CommunityAgenda[] = [
-  {
-    id: "english-with-v",
-    day: "Rabu",
-    dayShort: "RAB",
-    title: "English with V",
-    description:
-      "Merawat ambisi karir dan mimpi menjelajah dunia lewat obrolan bahasa asing yang seru di bawah bimbingan fasilitator kami.",
-    time: "20.00-22.00 WIB",
-    place: "discord",
-    tone: "forest",
+export const AGENDA_DAY_LABEL: Record<AgendaDay, string> = {
+  senin: "Senin",
+  selasa: "Selasa",
+  rabu: "Rabu",
+  kamis: "Kamis",
+  jumat: "Jumat",
+  sabtu: "Sabtu",
+  minggu: "Minggu",
+};
+
+const TONES: AgendaTone[] = ["forest", "sun", "mint"];
+
+/** "20:00" → "20.00 WIB" (format jam Indonesia, seperti kartu lama). */
+export function formatAgendaTime(time: string) {
+  return `${time.replace(":", ".")} WIB`;
+}
+
+/** Agenda API → bentuk tampilan. Gaya kartu bergiliran sesuai urutan. */
+export function toCommunityAgenda(agenda: Agenda, index: number): CommunityAgenda {
+  const day = AGENDA_DAY_LABEL[agenda.day] ?? agenda.day;
+  return {
+    id: agenda.id,
+    day,
+    dayShort: day.slice(0, 3).toUpperCase(),
+    title: agenda.title,
+    time: formatAgendaTime(agenda.time),
+    place: agenda.location,
+    tone: TONES[index % TONES.length],
     actionLabel: "Join Sesi",
-  },
-  {
-    id: "panggung-sastra",
-    day: "Jumat",
-    dayShort: "JUM",
-    title: "Panggung Sastra",
-    description:
-      "Hadirkan puisi yang merangkum keresahanmu dan suarakan emosi yang selama ini tertahan di hadapan puluhan telinga yang peduli.",
-    time: "20.00-21.00 WIB",
-    place: "discord",
-    tone: "sun",
-    popular: true,
-    actionLabel: "Ambil Kursi",
-  },
-  {
-    id: "diskusi-umum",
-    day: "Sabtu",
-    dayShort: "SAB",
-    title: "Diskusi Umum",
-    description:
-      "Adu argumen lewat ragam obrolan tanpa batas dan temukan sudut pandang baru yang mencerahkan dalam lingkar diskusi yang hangat dan terbuka.",
-    time: "22.00 WIB",
-    place: "discord",
-    tone: "mint",
-    actionLabel: "Join Sesi",
-  },
-];
+  };
+}
