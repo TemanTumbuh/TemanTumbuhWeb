@@ -110,7 +110,7 @@ export default function GalleryManagementPage() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm text-[#556658]"
+              className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm text-sage-600"
             >
               <option value="all">All Categories</option>
               <option value="activities">Activities</option>

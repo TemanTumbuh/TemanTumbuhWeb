@@ -142,14 +142,14 @@ export default function AdminDashboard() {
             <>
               <button
                 type="button"
-                className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-[#556658] hover:bg-admin-bg"
+                className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-sage-600 hover:bg-admin-bg"
               >
                 <Download size={16} />
                 Export Report
               </button>
               <button
                 type="button"
-                className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-[#556658] hover:bg-admin-bg"
+                className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-sage-600 hover:bg-admin-bg"
               >
                 Last 30 Days
                 <ChevronDown size={16} />
@@ -212,7 +212,7 @@ export default function AdminDashboard() {
       <motion.div variants={itemVariant} className="rounded-3xl border border-admin-border bg-white p-6 shadow-sm">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-bold text-heading">User Growth Activity</h2>
-          <select className="rounded-lg border border-admin-border px-3 py-1.5 text-sm text-[#556658]">
+          <select className="rounded-lg border border-admin-border px-3 py-1.5 text-sm text-sage-600">
             <option>Weekly View</option>
             <option>Monthly View</option>
           </select>
@@ -293,7 +293,7 @@ export default function AdminDashboard() {
                 return (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-[#c2e4c9] bg-[#f0f8f2] p-3"
+                  className="rounded-lg border border-brand-200 bg-brand-50 p-3"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-11 shrink-0 text-center">

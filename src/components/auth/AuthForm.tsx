@@ -7,6 +7,7 @@ import { getAuthConfig } from "@/config/authConfig";
 import AuthInput from "./AuthInput";
 import PasswordInput from "./PasswordInput";
 import { ApiError } from "@/lib/http";
+import { friendlyError } from "@/lib/http/friendlyError";
 
 function validateRegister(formData: FormData): string | null {
   const username = String(formData.get("username") ?? "").trim();
@@ -37,9 +38,9 @@ function toErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     const field = err.details.find((d) => d.field && FIELD_ERRORS[d.field]);
     if (field?.field) return FIELD_ERRORS[field.field];
-    return err.message;
   }
-  return err instanceof Error ? err.message : "Terjadi kesalahan";
+  // 5xx/jaringan diganti kalimat umum; pesan 4xx dari server tetap dipakai.
+  return friendlyError(err);
 }
 
 interface AuthFormProps {
@@ -131,7 +132,7 @@ export default function AuthForm({ type, onSubmit }: AuthFormProps) {
               isForgotPasswordField ? (
                 <Link
                   href="/forgot-password"
-                  className="text-xs font-medium text-[#5b675a] transition hover:text-[#2d4632]"
+                  className="text-xs font-medium text-[#5b675a] transition hover:text-brand-700"
                 >
                   Lupa Sandi?
                 </Link>

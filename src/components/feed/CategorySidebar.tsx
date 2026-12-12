@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { motion } from "framer-motion";
 
 import type { Category } from "@/types/post.types";
 
@@ -70,7 +69,7 @@ export default function CategorySidebar({
                 aria-pressed={isActive}
                 className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all ${
                   isActive
-                    ? "bg-[#3a5a40] text-white"
+                    ? "bg-brand-600 text-white"
                     : "bg-white text-gray-700 border border-gray-200"
                 }`}
               >
@@ -90,12 +89,7 @@ export default function CategorySidebar({
 
       {/* DESKTOP SIDEBAR */}
       <aside className="sticky top-24 hidden h-fit lg:block">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="rounded-2xl border border-gray-200 bg-white p-5"
-        >
+        <div className="enter enter-up-sm rounded-2xl border border-gray-200 bg-white p-5 [--enter-delay:0.1s] [--enter-duration:0.45s]">
           <h2 className="mb-4 text-sm font-bold text-gray-900">Kategori</h2>
 
           <div className="space-y-2" aria-busy={isLoading}>
@@ -111,7 +105,7 @@ export default function CategorySidebar({
                   aria-pressed={isActive}
                   className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
                     isActive
-                      ? "bg-[#3a5a40] text-white shadow-md"
+                      ? "bg-brand-600 text-white shadow-md"
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                 >
@@ -144,7 +138,7 @@ export default function CategorySidebar({
               Jangan menunggu momen yang sempurna untuk memulai perubahan.
             </p>
           </div>
-        </motion.div>
+        </div>
       </aside>
     </>
   );

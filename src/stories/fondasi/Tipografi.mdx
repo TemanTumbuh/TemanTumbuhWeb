@@ -1,0 +1,81 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { SpecRow } from "./TokenDocs";
+
+<Meta title="Fondasi/Tipografi" />
+
+# Tipografi
+
+**Font:** dua keluarga font.
+
+- **Outfit** (`font-display`): judul `h1`–`h6`, otomatis lewat `globals.css`.
+- **Plus Jakarta Sans** (`font-body`): teks isi, tombol, dan form. Ini default di `body`.
+
+Keduanya dimuat via `next/font/google` di `src/app/layout.tsx`.
+
+<div style={{ display: "grid", gap: 8, margin: "16px 0 24px", color: "#142018" }}>
+  <span className="font-display text-3xl font-bold">Outfit: Tumbuh bersama</span>
+  <span className="font-body text-lg">
+    Plus Jakarta Sans: Ruang aman untuk bertumbuh bersama teman yang memahami
+    perjalananmu.
+  </span>
+</div>
+
+**Skala ukuran** sama persis dengan skala bawaan Tailwind, jadi tidak perlu token baru. Ukuran arbitrer seperti `text-[15px]`
+sebaiknya dikurangi dan diganti ke skala ini.
+
+<div style={{ color: "#142018" }}>
+  <SpecRow label="text-5xl" meta="48px · hero">
+    <span className="font-display text-5xl font-bold">Tumbuh bersama</span>
+  </SpecRow>
+  <SpecRow label="text-4xl" meta="36px · judul halaman">
+    <span className="font-display text-4xl font-bold">Tumbuh bersama</span>
+  </SpecRow>
+  <SpecRow label="text-3xl" meta="30px · judul seksi">
+    <span className="font-display text-3xl font-bold">Tumbuh bersama</span>
+  </SpecRow>
+  <SpecRow label="text-2xl" meta="24px">
+    <span className="font-display text-2xl font-semibold">Tumbuh bersama</span>
+  </SpecRow>
+  <SpecRow label="text-xl" meta="20px · judul kartu">
+    <span className="font-display text-xl font-semibold">Tumbuh bersama</span>
+  </SpecRow>
+  <SpecRow label="text-lg" meta="18px · lead">
+    <span className="text-lg">Ruang aman untuk bertumbuh.</span>
+  </SpecRow>
+  <SpecRow label="text-base" meta="16px · isi">
+    <span className="text-base">
+      Ruang aman untuk bertumbuh bersama teman yang memahami perjalananmu.
+    </span>
+  </SpecRow>
+  <SpecRow label="text-sm" meta="14px · sekunder">
+    <span className="text-sage-600 text-sm">
+      Ruang aman untuk bertumbuh bersama teman yang memahami perjalananmu.
+    </span>
+  </SpecRow>
+  <SpecRow label="text-xs" meta="12px · label/meta">
+    <span className="text-sage-500 text-xs">2 jam lalu · Self-care</span>
+  </SpecRow>
+</div>
+
+## Ketebalan
+
+<div style={{ color: "#142018" }}>
+  <SpecRow label="font-normal" meta="400 · isi">
+    <span className="text-lg font-normal">Teman Tumbuh</span>
+  </SpecRow>
+  <SpecRow label="font-medium" meta="500 · tombol, nav">
+    <span className="text-lg font-medium">Teman Tumbuh</span>
+  </SpecRow>
+  <SpecRow label="font-semibold" meta="600 · judul kartu">
+    <span className="text-lg font-semibold">Teman Tumbuh</span>
+  </SpecRow>
+  <SpecRow label="font-bold" meta="700 · judul halaman">
+    <span className="text-lg font-bold">Teman Tumbuh</span>
+  </SpecRow>
+</div>
+
+## Aturan singkat
+
+- Paragraf isi: `text-base`/`text-sm` dengan `leading-relaxed`, lebar maksimal `max-w-prose`.
+- Judul memakai `text-brand-900`, isi `text-sage-800`/`text-sage-600`, meta `text-sage-500`.
+- Hindari teks di bawah 12px, dan jangan pakai `sage-400` untuk teks yang harus dibaca (kontras kurang).

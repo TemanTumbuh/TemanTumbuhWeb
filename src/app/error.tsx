@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { CloudOff, RefreshCw } from "lucide-react";
+import Button, { ButtonLink } from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import { friendlyError } from "@/lib/http/friendlyError";
 
 /**
  * Error boundary tingkat root. Menangkap error yang tidak tertangani (termasuk
- * `ApiError` yang dilempar dari lapisan service). `error.message` sudah berupa
- * kalimat siap-tampil untuk `ApiError`.
+ * `ApiError` dari lapisan service). Pesan teknis (5xx/jaringan) diganti
+ * kalimat umum lewat `friendlyError`; detail aslinya tetap di console.
  */
 export default function RootError({
   error,
@@ -19,20 +23,24 @@ export default function RootError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
-      <h2 className="text-lg font-semibold text-[#1e2a22]">
-        Ada yang tidak beres
-      </h2>
-      <p className="max-w-md text-sm text-[#5b675a]">
-        {error?.message || "Terjadi kesalahan yang tidak terduga."}
-      </p>
-      <button
-        type="button"
-        onClick={reset}
-        className="rounded-full bg-[#2f4f24] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#28441f]"
-      >
-        Coba lagi
-      </button>
+    <div className="mx-auto flex min-h-[60vh] max-w-lg items-center px-6 py-16">
+      <EmptyState
+        tone="danger"
+        className="w-full"
+        icon={<CloudOff size={26} />}
+        title="Ada yang tidak beres"
+        description={friendlyError(error, "Terjadi kesalahan yang tidak terduga.")}
+        action={
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button onClick={reset} icon={<RefreshCw size={16} />}>
+              Coba lagi
+            </Button>
+            <ButtonLink href="/" variant="ghost">
+              Ke Beranda
+            </ButtonLink>
+          </div>
+        }
+      />
     </div>
   );
 }

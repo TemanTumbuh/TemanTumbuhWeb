@@ -40,7 +40,7 @@ export default function ActivityCard({
     <motion.div
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
-      className="flex items-start gap-4 py-4 border-b border-[#e8efe9] last:border-0"
+      className="flex items-start gap-4 py-4 border-b border-sage-100 last:border-0"
     >
       {/* Icon/Avatar */}
       <div className={`p-2.5 rounded-lg ${getTypeColor()} shrink-0`}>
@@ -49,11 +49,11 @@ export default function ActivityCard({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-[#142018]">
+        <p className="text-sm font-semibold text-brand-900">
           {user.name}
-          <span className="font-normal text-[#556658]"> {action}</span>
+          <span className="font-normal text-sage-600"> {action}</span>
         </p>
-        <p className="text-xs text-[#a1afa4] mt-1">{timestamp}</p>
+        <p className="text-xs text-muted mt-1">{timestamp}</p>
       </div>
     </motion.div>
   );

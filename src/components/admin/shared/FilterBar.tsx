@@ -43,7 +43,7 @@ export default function FilterBar({ filters, search, actions }: FilterBarProps) 
               onChange={(e) => search.onChange(e.target.value)}
               aria-label={search.label}
               placeholder={search.placeholder}
-              className="w-full rounded-lg border border-admin-border bg-white py-2 pl-9 pr-9 text-sm text-heading placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary [&::-webkit-search-cancel-button]:hidden"
+              className="w-full rounded-lg border border-admin-border bg-white py-2 pl-9 pr-9 text-sm text-heading placeholder:text-sage-400 focus:outline-none focus:ring-2 focus:ring-primary [&::-webkit-search-cancel-button]:hidden"
             />
             {search.value && (
               <button
@@ -66,7 +66,7 @@ export default function FilterBar({ filters, search, actions }: FilterBarProps) 
               value={filter.value}
               aria-label={filter.label}
               onChange={(e) => filter.onChange(e.target.value)}
-              className="rounded-lg border border-admin-border bg-white px-3 py-2 text-sm text-[#556658] focus:outline-none focus:ring-2 focus:ring-primary"
+              className="rounded-lg border border-admin-border bg-white px-3 py-2 text-sm text-sage-600 focus:outline-none focus:ring-2 focus:ring-primary"
             >
               {filter.options.map((opt) => (
                 <option key={opt.value} value={opt.value}>

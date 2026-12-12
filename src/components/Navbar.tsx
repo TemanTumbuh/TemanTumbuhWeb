@@ -45,12 +45,12 @@ export default function Navbar() {
   // Tutup popup saat klik di luar area atau tekan Escape.
   useDismiss(userMenuRef, userMenuOpen, () => setUserMenuOpen(false));
 
+  // Komunitas, Tentang kami, dan Visi & Misi digabung menjadi Beranda
+  // (semuanya bagian dari halaman yang sama).
   const navLinks = [
-    { name: "Komunitas", href: "/" },
-    { name: "Tentang kami", href: "/#tentang-kami" },
-    { name: "Visi & Misi", href: "/#visi-misi" },
+    { name: "Beranda", href: "/" },
     { name: "Feed", href: "/feed" },
-    { name: "Agenda Mendatang", href: "/jadwal-aktivitas" },
+    { name: "Agenda", href: "/jadwal-aktivitas" },
   ];
 
   const isAdmin = currentUser?.role === "admin";
@@ -81,7 +81,7 @@ export default function Navbar() {
                 href={link.href}
                 style={isActive ? { color: NAV_VIVID } : undefined}
                 className={`text-[14px] lg:text-[15px] font-medium transition-all relative py-2 ${
-                  isActive ? "font-bold" : "text-[#849988] hover:text-[#2f8f4e]"
+                  isActive ? "font-bold" : "text-sage-800 hover:text-[#2f8f4e]"
                 }`}
               >
                 {link.name}
@@ -168,7 +168,7 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="text-[14px] lg:text-[15px] font-bold text-[#4c5e50] hover:text-[#2f8f4e] transition"
+                className="text-[14px] lg:text-[15px] font-bold text-sage-800 hover:text-[#2f8f4e] transition"
               >
                 Masuk
               </Link>
@@ -217,7 +217,7 @@ export default function Navbar() {
                 onClick={() => setIsMobileMenuOpen(false)}
                 style={pathname === link.href ? { color: NAV_VIVID } : undefined}
                 className={`text-[16px] font-medium py-2 border-b border-gray-50 ${
-                  pathname === link.href ? "font-bold" : "text-[#6c8571]"
+                  pathname === link.href ? "font-bold" : "text-sage-800"
                 }`}
               >
                 {link.name}

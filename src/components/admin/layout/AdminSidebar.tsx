@@ -14,6 +14,7 @@ import {
   Images,
   Info,
   Calendar,
+  ShieldCheck,
 } from "lucide-react";
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -24,6 +25,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
   Images,
   Info,
   Calendar,
+  ShieldCheck,
 };
 
 export const ADMIN_SIDEBAR_ID = "admin-sidebar";
@@ -118,8 +120,8 @@ export default function AdminSidebar() {
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center justify-between rounded-lg px-4 py-3 transition hover:translate-x-1 ${
                   active
-                    ? "bg-[#f0f8f2] font-semibold text-primary"
-                    : "text-[#556658] hover:bg-admin-bg"
+                    ? "bg-brand-50 font-semibold text-primary"
+                    : "text-sage-600 hover:bg-admin-bg"
                 }`}
               >
                 <span className="flex items-center gap-3">

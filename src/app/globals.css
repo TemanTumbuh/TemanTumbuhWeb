@@ -6,11 +6,75 @@
   --color-secondary: #3b8e74;
   --color-accent: #fcdab6;
   --color-heading: #142018;
-  --color-muted: #a1afa4;
+  /* Teks redup. Dulu #a1afa4 (kontras 2.3, gagal AA); diganti #5f7163 (5.2, AA). */
+  --color-muted: #5f7163;
   --color-admin-bg: #f6f9f5;
   --color-admin-border: #e8efe9;
   --color-background: #f4fbf4;
   --color-foreground: #1e2a22;
+
+  /*
+   * ── Design tokens (usulan, Tahap 2) ──────────────────────────────────
+   * Baru DITAMBAHKAN, belum dipakai komponen mana pun → tampilan app tidak
+   * berubah. Token lama di atas sengaja dibiarkan apa adanya sampai
+   * keputusan desain final (Tahap 3 akan mengganti hex hardcode ke sini).
+   * Dokumentasi visual: Storybook → Fondasi.
+   *
+   * Penamaan sengaja tidak memakai nama bawaan Tailwind (neutral-*,
+   * radius-sm/md/lg, shadow-sm/md/lg) supaya tidak menimpa utility bawaan
+   * yang sudah dipakai di banyak komponen.
+   * Skala ukuran teks memakai skala bawaan Tailwind (text-xs … text-5xl =
+   * 12/14/16/18/20/24/30/36/48px), jadi tidak perlu token tambahan.
+   */
+
+  /* Brand — hijau hutan */
+  --color-brand-50: #f0f8f2;
+  --color-brand-100: #dbe9dd;
+  --color-brand-200: #c2e4c9;
+  --color-brand-500: #267841;
+  --color-brand-600: #3a5a40;
+  --color-brand-700: #2d4632;
+  --color-brand-900: #142018;
+
+  /* Sage — netral kehijauan (pengganti abu-abu murni) */
+  --color-sage-0: #ffffff;
+  --color-sage-25: #fdfdfb;
+  --color-sage-50: #f6f9f5;
+  --color-sage-100: #e8efe9;
+  --color-sage-200: #cfe0d3;
+  --color-sage-400: #8a9a8d;
+  --color-sage-500: #5f7163;
+  --color-sage-600: #556658;
+  --color-sage-800: #1e2a22;
+
+  /* Aksen hangat */
+  --color-accent-peach: #fcdab6;
+  --color-accent-sun: #fbe57e;
+  --color-on-accent: #554016;
+
+  /* Status */
+  --color-success: #267841;
+  --color-danger: #b42318;
+  --color-danger-bg: #fef3f2;
+  --color-warning: #b54708;
+  --color-warning-bg: #fffaeb;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff4ff;
+
+  /* Font — font-display (judul, Outfit) / font-body (isi, Plus Jakarta Sans) */
+  --font-display: var(--font-outfit), "Outfit", sans-serif;
+  --font-body: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+
+  /* Radius — dipakai sebagai rounded-control / rounded-card / rounded-panel */
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+
+  /* Bayangan — shadow-soft / shadow-raised / shadow-overlay / shadow-focus */
+  --shadow-soft: 0 1px 2px rgb(20 32 24 / 0.06), 0 1px 3px rgb(20 32 24 / 0.04);
+  --shadow-raised: 0 4px 12px rgb(20 32 24 / 0.08);
+  --shadow-overlay: 0 16px 40px rgb(20 32 24 / 0.16);
+  --shadow-focus: 0 0 0 3px rgb(58 90 64 / 0.35);
 }
 
 :root {
@@ -25,83 +89,121 @@
   --font-outfit: "Outfit", sans-serif;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/*
+ * Gaya dasar elemen. Sengaja ditaruh di @layer base: dulu aturan ini ada di
+ * luar layer, dan menurut aturan Cascade Layers style di luar layer SELALU
+ * menang melawan utility Tailwind (yang ada di @layer utilities). Akibatnya
+ * class seperti font-bold, border, rounded-xl di <button> dan text-* di <a>
+ * diam-diam tidak berlaku. Di layer base, utility bisa menimpanya seperti
+ * seharusnya, sementara elemen tanpa class tetap memakai nilai di bawah.
+ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  html {
+    scroll-behavior: smooth;
+  }
 
-body {
-  min-height: 100vh;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-outfit);
-}
+  body {
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  /* Judul memakai Outfit; teks isi Plus Jakarta Sans (lihat body). */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
 
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 9999px;
-  font-family: var(--font-outfit);
-  font-weight: 500;
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    background-color 0.25s ease,
-    color 0.25s ease,
-    opacity 0.25s ease;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-input,
-button,
-textarea,
-select {
-  font: inherit;
-}
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-.btn-primary {
-  background-color: var(--primary);
-  color: white;
-  padding: 12px 24px;
-}
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 9999px;
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      background-color 0.25s ease,
+      color 0.25s ease,
+      opacity 0.25s ease;
+  }
 
-.btn-primary:hover {
-  background-color: var(--primary-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(58, 90, 64, 0.2);
-}
+  /* Indikator fokus untuk navigasi keyboard (audit A3). Outline mengikuti
+     radius elemen, jadi tombol pil tetap pil saat difokus. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 
-/* Indikator fokus konsisten untuk navigasi keyboard — sebelumnya beberapa
-   elemen memakai outline-none tanpa pengganti (lihat audit A3). */
-:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  border-radius: 4px;
+  /* Kolom form yang indikator fokusnya ada di pembungkus
+     (focus-within:shadow-*), bukan di <input> itu sendiri. */
+  .auth-input:focus-visible {
+    outline: none;
+  }
 }
 
 /*
- * Kolom form auth (AuthInput/PasswordInput) menaruh indikator fokus di
- * PEMBUNGKUS pil (lewat focus-within:shadow-*), bukan di <input> itu sendiri
- * — jadi outline bawaan di atas perlu dimatikan khusus untuk elemen ini.
+ * Animasi masuk untuk konten yang terlihat saat halaman pertama dibuka.
  *
- * Catatan penting: kelas Tailwind `focus-visible:outline-none` TIDAK CUKUP
- * di sini. Seluruh utility Tailwind v4 dihasilkan di dalam `@layer
- * utilities`, dan menurut spesifikasi CSS Cascade Layers, style yang TIDAK
- * berada dalam layer manapun (seperti aturan `:focus-visible` di atas) SELALU
- * menang melawan style di dalam layer apa pun — berapa pun spesifisitasnya.
- * Makanya aturan ini sengaja ditulis polos di sini (di luar @layer juga),
- * supaya bersaing head-to-head secara spesifisitas dengan aturan di atas,
- * bukan kalah otomatis karena berada di layer yang lebih rendah.
+ * Sengaja CSS, bukan framer-motion `initial`: framer merender HTML awal
+ * dengan `opacity:0` dan baru menampilkannya setelah JavaScript selesai
+ * hydrate. Saat JS lambat (mode dev, jaringan pelan, tab baru di latar
+ * belakang) halaman jadi blank lama. Animasi CSS jalan langsung dari HTML.
+ *
+ * Pakai: class `enter` + varian arah, jeda via `style={{ "--enter-delay": "0.2s" }}`.
  */
-.auth-input:focus-visible {
-  outline: none;
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: var(--enter-from, none);
+  }
+}
+
+@layer utilities {
+  .enter {
+    animation: enter var(--enter-duration, 0.6s) ease-out var(--enter-delay, 0s) backwards;
+  }
+  .enter-up {
+    --enter-from: translateY(40px);
+  }
+  .enter-up-sm {
+    --enter-from: translateY(14px);
+  }
+  .enter-left {
+    --enter-from: translateX(-14px);
+  }
+  .enter-right {
+    --enter-from: translateX(14px);
+  }
+  .enter-scale {
+    --enter-from: scale(0.8);
+  }
+}
+
+/* Selaras dengan MotionConfig reducedMotion="user": hanya fade, tanpa gerak. */
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    --enter-from: none;
+  }
 }

@@ -1,0 +1,50 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Pengantar" />
+
+# Teman Tumbuh · Design System
+
+Ini dokumentasi visual untuk tampilan Teman Tumbuh. Semua halaman di sini **membaca langsung `src/app/globals.css`**,
+jadi isinya selalu sama dengan yang dipakai app.
+
+## Status
+
+| Tahap        | Isi                                                         | Status                                                                     |
+| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1 · Audit    | Inventaris warna, tipografi, radius, komponen               | Selesai                                                                    |
+| 2 · Fondasi  | Token di `globals.css`, font, halaman Fondasi               | Selesai                                                                    |
+| 3 · Komponen | Button, Input, Card, Badge, Dialog dan migrasi hex ke token | **Sedang berjalan.** Komponen siap di Storybook, belum dipasang di halaman |
+
+> **Keputusan desain (disetujui):** tombol utama `brand-600` (#3a5a40), tombol berbentuk pil, teks redup `#5f7163`,
+> tanpa dark mode untuk MVP, font isi Plus Jakarta Sans dan judul Outfit.
+
+## Komponen dasar
+
+Impor dari `@/components/ui`: `Button`, `ButtonLink`, `Input`, `Card`, `Badge`, `Dialog`. Contohnya ada di grup **Komponen**.
+
+## Cara pakai token (untuk developer)
+
+Token didefinisikan di blok `@theme` Tailwind v4, jadi otomatis jadi class utility:
+
+```tsx
+// Sebelum: hex hardcode
+<p className="text-[#5f7163]">…</p>
+
+// Sesudah: token
+<p className="text-sage-500">…</p>
+<div className="rounded-card bg-sage-0 shadow-raised">…</div>
+<button className="rounded-full bg-brand-600 hover:bg-brand-700">…</button>
+```
+
+## Jebakan yang perlu diingat
+
+`globals.css` punya aturan `a { color: inherit }` di luar `@layer`. Aturan di luar layer **selalu menang** melawan utility
+Tailwind, jadi `text-*` yang ditaruh langsung di `<a>`/`<Link>` tidak berpengaruh. Taruh warna di elemen dalamnya
+(`<span>` atau `<button>`).
+
+## Menjalankan
+
+```bash
+npm run storybook        # dev, http://localhost:6006
+npm run build-storybook  # build statis ke storybook-static/
+```

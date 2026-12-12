@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Grid3x3 } from "lucide-react";
+import { Grid3x3, Sprout } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { getPostsByUser, getProfileStats } from "@/lib/feedHelpers";
-import type { User } from "@/types/feed.types";
+import { normalizeUser, type UserDto } from "@/lib/normalize/user";
+import { getUserStats } from "@/services/userService";
+import EmptyState from "@/components/ui/EmptyState";
 import ProfileHeader from "@/components/profile/ProfileHeader";
-import ProfilePostGrid from "@/components/profile/ProfilePostGrid";
 import EditProfileDialog from "@/components/profile/EditProfileDialog";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -17,9 +18,9 @@ function ProfileSkeleton() {
   return (
     <div className="animate-pulse">
       <div className="flex flex-col items-center gap-7 sm:flex-row sm:items-start sm:gap-16">
-        <div className="h-36 w-36 rounded-full bg-[#e8efe9]" />
+        <div className="h-36 w-36 rounded-full bg-sage-100" />
         <div className="w-full flex-1 space-y-4">
-          <div className="h-7 w-48 rounded bg-[#e8efe9]" />
+          <div className="h-7 w-48 rounded bg-sage-100" />
           <div className="h-5 w-64 rounded bg-[#eef2ec]" />
           <div className="h-4 w-full max-w-sm rounded bg-[#eef2ec]" />
         </div>
@@ -46,20 +47,18 @@ export default function ProfilePage() {
     }
   }, [isReady, isLoggedIn, router]);
 
-  const posts = useMemo(
-    () => (currentUser ? getPostsByUser(currentUser.id) : []),
-    [currentUser],
-  );
-  const stats = useMemo(
-    () =>
-      currentUser
-        ? getProfileStats(currentUser.id)
-        : { posts: 0, followers: 0, following: 0 },
-    [currentUser],
-  );
+  // Jumlah postingan dari /api/users/:id/stats. Sebelum server dev di-deploy
+  // ulang endpoint ini 404 → angka disembunyikan, bukan ditampilkan palsu.
+  const statsQuery = useQuery({
+    queryKey: ["users", currentUser?.id, "stats"],
+    queryFn: ({ signal }) => getUserStats(currentUser!.id, signal),
+    enabled: !!currentUser,
+    retry: false,
+  });
+  const stats = statsQuery.data ? { posts: statsQuery.data.postsCount } : null;
 
-  const handleSave = (patch: Partial<User>) => {
-    updateUser(patch);
+  const handleSaved = (dto: UserDto) => {
+    updateUser(normalizeUser(dto));
     setIsEditOpen(false);
   };
 
@@ -82,10 +81,10 @@ export default function ProfilePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 0.5 }}
-            className="mt-12 border-t border-[#e8efe9]"
+            className="mt-12 border-t border-sage-100"
           >
             <div className="flex justify-center">
-              <span className="relative inline-flex items-center gap-2 px-5 py-4 text-[0.68rem] font-semibold tracking-[0.18em] text-[#2d4632] uppercase">
+              <span className="relative inline-flex items-center gap-2 px-5 py-4 text-[0.68rem] font-semibold tracking-[0.18em] text-brand-700 uppercase">
                 {/* Garis aktif "digambar" dari tengah ke samping */}
                 <motion.span
                   aria-hidden="true"
@@ -101,7 +100,12 @@ export default function ProfilePage() {
           </motion.div>
 
           <div className="mt-6">
-            <ProfilePostGrid posts={posts} />
+            {/* Riwayat postingan menunggu filter per user di backend (gap N7). */}
+            <EmptyState
+              icon={<Sprout size={26} />}
+              title="Riwayat postingan segera hadir"
+              description="Untuk sementara, postinganmu bisa dilihat di Feed bersama postingan teman-teman lain."
+            />
           </div>
 
           {/* Dirender hanya saat terbuka: mount/unmount yang mengurus reset
@@ -109,7 +113,7 @@ export default function ProfilePage() {
           {isEditOpen && (
             <EditProfileDialog
               user={currentUser}
-              onSave={handleSave}
+              onSaved={handleSaved}
               onClose={() => setIsEditOpen(false)}
             />
           )}

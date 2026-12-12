@@ -25,7 +25,7 @@ export default function StatsCard({
   const getTrendColor = () => {
     if (changeColor === "positive") return "bg-green-50 text-green-600";
     if (changeColor === "negative") return "bg-red-50 text-red-600";
-    return "bg-[#f0f8f2] text-primary";
+    return "bg-brand-50 text-primary";
   };
 
   const progressColor =
@@ -56,7 +56,7 @@ export default function StatsCard({
         </div>
 
         {icon && (
-          <div className="rounded-lg bg-[#f0f8f2] p-3 text-primary">{icon}</div>
+          <div className="rounded-lg bg-brand-50 p-3 text-primary">{icon}</div>
         )}
       </div>
 

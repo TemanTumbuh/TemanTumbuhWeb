@@ -45,7 +45,7 @@ export default function UserAvatar({
       <div
         style={style}
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full bg-[#dbe9dd] font-semibold text-[#2d4632] ${className}`}
+        className={`flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700 ${className}`}
       >
         <span style={{ fontSize: Math.max(11, size * 0.36) }}>
           {getInitials(name) || "?"}
@@ -57,7 +57,7 @@ export default function UserAvatar({
   return (
     <div
       style={style}
-      className={`relative shrink-0 overflow-hidden rounded-full bg-[#dbe9dd] ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-full bg-brand-100 ${className}`}
     >
       <Image
         src={src}

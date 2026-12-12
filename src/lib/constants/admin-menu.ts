@@ -18,6 +18,12 @@ export const ADMIN_MENU_ITEMS: SidebarMenuItemType[] = [
     href: "/admin/users",
   },
   {
+    id: "roles",
+    label: "Roles & Permissions",
+    icon: "ShieldCheck",
+    href: "/admin/roles",
+  },
+  {
     id: "categories",
     label: "Feed Category",
     icon: "Layers",

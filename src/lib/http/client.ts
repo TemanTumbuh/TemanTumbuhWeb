@@ -2,6 +2,12 @@ import { API_BASE_URL } from "./config";
 import { ApiError } from "./ApiError";
 import { getAccessToken } from "../auth/tokenStore";
 import { refreshAccessToken } from "../auth/refresh";
+import {
+  isTimeoutError,
+  REQUEST_TIMEOUT_MS,
+  UPLOAD_TIMEOUT_MS,
+  withTimeout,
+} from "./timeout";
 
 type QueryValue = string | number | boolean | null | undefined;
 
@@ -92,20 +98,27 @@ async function doRequest<T>(
     if (token) finalHeaders.Authorization = `Bearer ${token}`;
   }
 
+  // Batas waktu mencakup menunggu header DAN membaca body.
+  const requestSignal = withTimeout(
+    signal,
+    body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+  );
+
   let res: Response;
+  let parsed: unknown;
   try {
     res = await fetch(buildUrl(path, query), {
       method,
       headers: finalHeaders,
       body: payload,
-      signal,
+      signal: requestSignal,
     });
+    parsed = await parseBody(res);
   } catch (err) {
+    if (isTimeoutError(err)) throw ApiError.timeout();
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw ApiError.network();
   }
-
-  const parsed = await parseBody(res);
 
   // Access token kedaluwarsa → refresh sekali (single-flight), lalu ulangi.
   if (auth && !isRetry && isExpiredSession(res.status, parsed)) {
@@ -142,6 +155,8 @@ export const http = {
     request<T>(path, { ...opts, method: "POST", body }),
   patch: <T>(path: string, body?: RequestOptions["body"], opts?: BodylessOptions) =>
     request<T>(path, { ...opts, method: "PATCH", body }),
+  put: <T>(path: string, body?: RequestOptions["body"], opts?: BodylessOptions) =>
+    request<T>(path, { ...opts, method: "PUT", body }),
   del: <T>(path: string, opts?: BodylessOptions) =>
     request<T>(path, { ...opts, method: "DELETE" }),
 };

@@ -63,7 +63,7 @@ export default function AboutUsPage() {
               href="/tentang-kami"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-[#556658] hover:bg-admin-bg"
+              className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-sage-600 hover:bg-admin-bg"
             >
               <ExternalLink size={16} />
               Preview Site
@@ -90,7 +90,7 @@ export default function AboutUsPage() {
             className={`px-4 py-3 text-sm font-semibold transition ${
               activeTab === tab.id
                 ? "border-b-2 border-primary text-primary"
-                : "text-muted hover:text-[#556658]"
+                : "text-muted hover:text-sage-600"
             }`}
           >
             {tab.label}

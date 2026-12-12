@@ -1,0 +1,77 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { SpecRow } from "./TokenDocs";
+
+<Meta title="Fondasi/Radius & Bayangan" />
+
+# Radius & Bayangan
+
+## Radius
+
+Sekarang ada 10 variasi (`rounded-lg`, `rounded-xl`, `rounded-3xl`, `rounded-[24px]`, `rounded-[32px]`, `rounded-[48px]`, …).
+Usulan: 4 tingkat dengan nama berdasarkan fungsi.
+
+export const Box = ({ className, children }) => (
+  <div
+    className={className}
+    style={{
+      width: 160,
+      height: 72,
+      background: "#f0f8f2",
+      border: "1px solid #c2e4c9",
+      display: "grid",
+      placeItems: "center",
+      fontSize: 12,
+      color: "#2d4632",
+    }}
+  >
+    {children}
+  </div>
+);
+
+<SpecRow label="rounded-control" meta="10px · input, chip, tombol ikon">
+  <Box className="rounded-control">input</Box>
+</SpecRow>
+<SpecRow label="rounded-card" meta="16px · kartu postingan, sidebar">
+  <Box className="rounded-card">kartu</Box>
+</SpecRow>
+<SpecRow label="rounded-panel" meta="24px · kartu agenda, FAQ, modal">
+  <Box className="rounded-panel">panel</Box>
+</SpecRow>
+<SpecRow label="rounded-full" meta="pil · tombol utama">
+  <Box className="rounded-full">tombol</Box>
+</SpecRow>
+
+## Bayangan
+
+Bayangan memakai warna hijau gelap (`#142018`) dengan opasitas rendah, bukan hitam, supaya menyatu dengan palet.
+
+export const Card = ({ className, children }) => (
+  <div
+    className={`rounded-card bg-white ${className}`}
+    style={{
+      width: 200,
+      height: 88,
+      display: "grid",
+      placeItems: "center",
+      fontSize: 12,
+      color: "#556658",
+    }}
+  >
+    {children}
+  </div>
+);
+
+<div style={{ background: "#f6f9f5", padding: "8px 24px", borderRadius: 24 }}>
+  <SpecRow label="shadow-soft" meta="kartu diam">
+    <Card className="shadow-soft">soft</Card>
+  </SpecRow>
+  <SpecRow label="shadow-raised" meta="hover, dropdown">
+    <Card className="shadow-raised">raised</Card>
+  </SpecRow>
+  <SpecRow label="shadow-overlay" meta="modal, popover">
+    <Card className="shadow-overlay">overlay</Card>
+  </SpecRow>
+  <SpecRow label="shadow-focus" meta="cincin fokus keyboard">
+    <Card className="shadow-focus">focus</Card>
+  </SpecRow>
+</div>

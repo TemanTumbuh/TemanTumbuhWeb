@@ -222,16 +222,6 @@ export const DUMMY_POSTS: MockPost[] = [
   },
 ];
 
-// Trending hashtags
-export const TRENDING_HASHTAGS = [
-  "#SelfCare",
-  "#Growth",
-  "#Learning",
-  "#Mindfulness",
-  "#CreativeMind",
-  "#CareerGrowth",
-];
-
 // Feed config
 export const FEED_CONFIG = {
   POSTS_PER_PAGE: 12,

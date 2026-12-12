@@ -4,6 +4,21 @@ import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "@/context/AuthContext";
+import { ApiError } from "@/lib/http";
+
+/**
+ * Ulangi sekali hanya untuk gangguan sesaat (jaringan putus, 5xx). Timeout
+ * tidak diulang: server sedang kewalahan dan retry hanya menambah antrean.
+ * 4xx juga tidak: hasilnya akan sama.
+ */
+function shouldRetry(failureCount: number, error: unknown) {
+  if (failureCount >= 1) return false;
+  if (error instanceof ApiError) {
+    if (error.code === "TIMEOUT") return false;
+    if (error.status >= 400 && error.status < 500) return false;
+  }
+  return true;
+}
 
 /**
  * Provider global aplikasi. Dirender oleh `app/layout.tsx` menggantikan
@@ -16,7 +31,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 30_000,
-            retry: 1,
+            retry: shouldRetry,
             refetchOnWindowFocus: false,
           },
         },

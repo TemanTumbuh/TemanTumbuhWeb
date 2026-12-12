@@ -20,20 +20,23 @@ export default function Footer() {
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-[14px] text-[#4a5c50]">
             <span className="font-bold">&copy; 2026 Teman Tumbuh.</span>
-            <span className="font-bold">A sanctuary for growth.</span>
+            <span className="font-bold">Ruang aman untuk bertumbuh.</span>
           </div>
         </div>
 
         {/* Right Section: Links */}
         <div className="flex flex-wrap justify-center gap-6 md:gap-8 text-[14px] text-[#788a7e] font-medium tracking-wide">
+          <Link href="/#faq" className="hover:text-[#4a5c50] transition-colors">
+            FAQ
+          </Link>
           <Link href="/community-guidelines" className="hover:text-[#4a5c50] transition-colors">
-            Community Guidelines
+            Pedoman Komunitas
           </Link>
           <Link href="/privacy-policy" className="hover:text-[#4a5c50] transition-colors">
-            Privacy Policy
+            Kebijakan Privasi
           </Link>
           <Link href="/terms-of-service" className="hover:text-[#4a5c50] transition-colors">
-            Terms of Service
+            Syarat dan Ketentuan
           </Link>
         </div>
       </div>

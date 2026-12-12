@@ -34,7 +34,7 @@ export default function NotFound() {
         404
       </p>
 
-      <h1 className="mt-3 max-w-md text-2xl font-semibold tracking-tight text-[#2d4632] sm:text-3xl">
+      <h1 className="mt-3 max-w-md text-2xl font-semibold tracking-tight text-brand-700 sm:text-3xl">
         Sepertinya kamu tersesat
       </h1>
 
@@ -46,13 +46,13 @@ export default function NotFound() {
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
-          className="rounded-full bg-[#3a5a40] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2d4632]"
+          className="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
         >
           Kembali ke beranda
         </Link>
         <Link
           href="/feed"
-          className="rounded-full border-2 border-[#3a5a40] px-6 py-2.5 text-sm font-semibold text-[#3a5a40] transition hover:bg-[#3a5a40] hover:text-white"
+          className="rounded-full border-2 border-brand-600 px-6 py-2.5 text-sm font-semibold text-brand-600 transition hover:bg-brand-600 hover:text-white"
         >
           Lihat Feed
         </Link>

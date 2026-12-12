@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Hasil build Storybook (npm run build-storybook).
+    "storybook-static/**",
   ]),
   {
     rules: {

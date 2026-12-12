@@ -1,101 +1,104 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import DataTable from "@/components/admin/shared/DataTable";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
 import Pagination from "@/components/admin/shared/Pagination";
 import ConfirmDialog from "@/components/admin/shared/ConfirmDialog";
 import CategoryFormDialog from "@/components/admin/categories/CategoryFormDialog";
-import { getCategories, deleteCategory, createCategory } from "@/lib/api/admin/mocks/categoriesMocks";
-import type { FeedCategory, PaginationMeta, TableColumn } from "@/types/admin.types";
+import {
+  useAdminCategories,
+  useDeleteCategory,
+  useSaveCategory,
+} from "@/hooks/useAdminCategories";
+import { friendlyError } from "@/lib/http/friendlyError";
+import type { CategoryInput } from "@/services/categoryService";
+import type { Category } from "@/types/post.types";
+import type { TableColumn } from "@/types/admin.types";
+
+const PER_PAGE = 8;
+
+/** `null` = dialog tertutup, `"new"` = buat baru, objek = ubah. */
+type FormState = null | "new" | Category;
 
 export default function FeedCategoriesPage() {
-  const [categories, setCategories] = useState<FeedCategory[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta>({ page: 1, perPage: 8, total: 0, totalPages: 1 });
-  const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const categoriesQuery = useAdminCategories();
+  const saveCategory = useSaveCategory();
+  const removeCategory = useDeleteCategory();
 
-  const fetchCategories = useCallback(async (page = 1) => {
-    setLoading(true);
-    try {
-      const result = await getCategories({ page, perPage: 8 });
-      setCategories(result.data);
-      setMeta(result.meta);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [page, setPage] = useState(1);
+  const [form, setForm] = useState<FormState>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchCategories(1);
-  }, [fetchCategories]);
+  // Backend mengirim semua kategori sekaligus; paginasi di sisi FE.
+  const categories = categoriesQuery.data ?? [];
+  const totalPages = Math.max(1, Math.ceil(categories.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = categories.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
 
-  // Error (mis. slug duplikat) sengaja tidak ditangkap di sini — dialog yang
-  // menampilkannya di form.
-  const handleCreate = async (data: Omit<FeedCategory, "id">) => {
-    await createCategory(data);
-    setIsCreateOpen(false);
-    fetchCategories(1);
+  // Error dilempar lagi supaya dialog menampilkannya di form.
+  const handleSubmit = async (data: Partial<CategoryInput>) => {
+    await saveCategory.mutateAsync({
+      id: form && form !== "new" ? form.id : undefined,
+      data,
+    });
+    setForm(null);
   };
 
-  const handleDelete = async () => {
-    if (!deleteId) return;
-    await deleteCategory(deleteId);
-    setDeleteId(null);
-    fetchCategories(meta.page);
+  const handleDelete = () => {
+    if (!deleteTarget) return;
+    setNotice(null);
+    removeCategory.mutate(deleteTarget.id, {
+      onSuccess: () => setDeleteTarget(null),
+      onError: (err) => {
+        setDeleteTarget(null);
+        setNotice(friendlyError(err, "Kategori gagal dihapus."));
+      },
+    });
   };
 
-  const columns: TableColumn<FeedCategory>[] = [
+  const columns: TableColumn<Category>[] = [
     {
       key: "name",
       header: "Category Name",
-      render: (row: FeedCategory) => (
-        <div className="flex items-center gap-3">
-          <span className="h-4 w-4 rounded" style={{ backgroundColor: row.color }} />
-          <span className="font-medium text-heading">{row.name}</span>
-        </div>
-      ),
+      render: (row) => <span className="text-heading font-medium">{row.name}</span>,
     },
-    { key: "slug", header: "Slug" },
     {
-      key: "description",
-      header: "Description",
-      render: (row: FeedCategory) => (
-        <span className="line-clamp-1 max-w-xs text-muted">{row.description}</span>
-      ),
+      key: "slug",
+      header: "Slug",
+      render: (row) => <span className="text-muted font-mono text-sm">{row.slug}</span>,
     },
     {
       key: "status",
       header: "Status",
-      render: (row: FeedCategory) => <StatusBadge status={row.status} />,
+      render: (row) => (
+        <StatusBadge
+          status={row.isActive ? "active" : "inactive"}
+          label={row.isActive ? "Aktif" : "Nonaktif"}
+        />
+      ),
     },
     {
       key: "actions",
       header: "Actions",
-      render: (row: FeedCategory) => (
+      render: (row) => (
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label={`Lihat detail kategori ${row.name}`}
-            className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary"
-          >
-            <Eye size={16} />
-          </button>
-          <button
-            type="button"
+            onClick={() => setForm(row)}
             aria-label={`Ubah kategori ${row.name}`}
-            className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary"
+            className="text-muted hover:bg-admin-bg hover:text-primary rounded-lg p-1.5"
           >
             <Pencil size={16} />
           </button>
           <button
             type="button"
-            onClick={() => setDeleteId(row.id)}
+            onClick={() => setDeleteTarget(row)}
             aria-label={`Hapus kategori ${row.name}`}
-            className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
+            className="text-muted rounded-lg p-1.5 hover:bg-red-50 hover:text-red-600"
           >
             <Trash2 size={16} />
           </button>
@@ -112,8 +115,8 @@ export default function FeedCategoriesPage() {
         actions={
           <button
             type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+            onClick={() => setForm("new")}
+            className="bg-primary hover:bg-primary-hover flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"
           >
             <Plus size={16} />
             Create Category
@@ -121,29 +124,45 @@ export default function FeedCategoriesPage() {
         }
       />
 
-      <DataTable title="All Categories" columns={columns} data={categories} loading={loading} />
+      {(categoriesQuery.isError || notice) && (
+        <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">
+          {notice ?? friendlyError(categoriesQuery.error, "Kategori gagal dimuat.")}
+        </p>
+      )}
+
+      <DataTable
+        title="All Categories"
+        columns={columns}
+        data={pageRows}
+        loading={categoriesQuery.isPending}
+        emptyMessage="Belum ada kategori."
+      />
 
       <Pagination
-        page={meta.page}
-        totalPages={meta.totalPages}
-        total={meta.total}
-        perPage={meta.perPage}
-        onPageChange={(p) => fetchCategories(p)}
+        page={currentPage}
+        totalPages={totalPages}
+        total={categories.length}
+        perPage={PER_PAGE}
+        onPageChange={setPage}
         label="categories"
       />
 
       <ConfirmDialog
-        open={!!deleteId}
-        title="Delete Category"
-        message="Are you sure you want to delete this category?"
+        open={!!deleteTarget}
+        title="Hapus Kategori"
+        message={`Hapus kategori "${deleteTarget?.name ?? ""}"? Postingan di kategori ini tidak ikut terhapus, tapi jadi tanpa kategori.`}
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        loading={removeCategory.isPending}
         onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
+        onCancel={() => setDeleteTarget(null)}
       />
 
-      {isCreateOpen && (
+      {form && (
         <CategoryFormDialog
-          onSubmit={handleCreate}
-          onClose={() => setIsCreateOpen(false)}
+          category={form === "new" ? undefined : form}
+          onSubmit={handleSubmit}
+          onClose={() => setForm(null)}
         />
       )}
     </div>

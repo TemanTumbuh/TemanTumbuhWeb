@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { Heart, MessageCircle, Sprout } from "lucide-react";
 import type { MockPost } from "@/types/feed.types";
+import EmptyState from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/feedHelpers";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -30,16 +31,11 @@ interface ProfilePostGridProps {
 export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
   if (posts.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-[#d7e3d9] bg-[#f9fbf8] px-6 py-16 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#eaf6ee] text-[#2f8f4e]">
-          <Sprout size={26} />
-        </span>
-        <p className="font-semibold text-[#2d4632]">Belum ada postingan</p>
-        <p className="max-w-xs text-sm text-[#657668]">
-          Cerita pertamamu akan tampil di sini. Mulai dari hal kecil yang kamu
-          pelajari hari ini.
-        </p>
-      </div>
+      <EmptyState
+        icon={<Sprout size={26} />}
+        title="Belum ada postingan"
+        description="Cerita pertamamu akan tampil di sini. Mulai dari hal kecil yang kamu pelajari hari ini."
+      />
     );
   }
 
@@ -56,7 +52,7 @@ export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
     >
       {posts.map((post) => (
         <motion.li key={post.id} variants={tile}>
-          <article className="group relative aspect-square overflow-hidden rounded-2xl border border-[#e8efe9] bg-[#f6f9f5]">
+          <article className="group border-sage-100 bg-sage-50 relative aspect-square overflow-hidden rounded-2xl border">
             {post.image ? (
               <Image
                 src={post.image}
@@ -77,7 +73,7 @@ export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
             )}
 
             {/* Overlay statistik — muncul saat hover / fokus keyboard */}
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-6 bg-[#142018]/55 opacity-0 transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+            <div className="bg-brand-900/55 pointer-events-none absolute inset-0 flex items-center justify-center gap-6 opacity-0 transition duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
                 <Heart size={17} className="fill-white" />
                 {post.likes}

@@ -1,0 +1,121 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { SwatchGrid, Compare } from "./TokenDocs";
+
+<Meta title="Fondasi/Warna" />
+
+# Warna
+
+Saat ini kode memakai **96 hex berbeda**, banyak yang hampir kembar (mis. `#2f8f4e`, `#267841`, `#3b8e74` untuk hijau "aktif").
+Usulan: dirampingkan jadi **24 token** dalam 4 kelompok.
+
+## Brand · hijau hutan
+
+<SwatchGrid
+  items={[
+    {
+      name: "brand-50",
+      value: "#f0f8f2",
+      token: "bg-brand-50",
+      note: "latar lembut, hover",
+    },
+    { name: "brand-100", value: "#dbe9dd", token: "bg-brand-100" },
+    { name: "brand-200", value: "#c2e4c9", token: "bg-brand-200" },
+    {
+      name: "brand-500",
+      value: "#267841",
+      token: "text-brand-500",
+      note: "pengganti #2f8f4e / #3b8e74",
+    },
+    {
+      name: "brand-600",
+      value: "#3a5a40",
+      token: "bg-brand-600",
+      note: "warna utama (tombol)",
+    },
+    { name: "brand-700", value: "#2d4632", token: "bg-brand-700", note: "hover tombol" },
+    { name: "brand-900", value: "#142018", token: "text-brand-900", note: "judul" },
+  ]}
+/>
+
+## Sage · netral kehijauan
+
+Dinamai `sage` (bukan `neutral`) supaya tidak menimpa palet `neutral-*` bawaan Tailwind.
+
+<SwatchGrid
+  items={[
+    { name: "sage-0", value: "#ffffff", token: "bg-sage-0", note: "kartu" },
+    { name: "sage-25", value: "#fdfdfb", token: "bg-sage-25" },
+    { name: "sage-50", value: "#f6f9f5", token: "bg-sage-50", note: "latar halaman" },
+    { name: "sage-100", value: "#e8efe9", token: "border-sage-100", note: "garis tepi" },
+    {
+      name: "sage-200",
+      value: "#cfe0d3",
+      token: "border-sage-200",
+      note: "garis tepi input",
+    },
+    {
+      name: "sage-400",
+      value: "#8a9a8d",
+      token: "text-sage-400",
+      note: "ikon/placeholder saja",
+    },
+    { name: "sage-500", value: "#5f7163", token: "text-sage-500", note: "teks sekunder" },
+    { name: "sage-600", value: "#556658", token: "text-sage-600", note: "teks isi" },
+    { name: "sage-800", value: "#1e2a22", token: "text-sage-800", note: "teks utama" },
+  ]}
+/>
+
+## Aksen hangat
+
+<SwatchGrid
+  items={[
+    {
+      name: "accent-peach",
+      value: "#fcdab6",
+      token: "bg-accent-peach",
+      note: "latar, bukan teks",
+    },
+    {
+      name: "accent-sun",
+      value: "#fbe57e",
+      token: "bg-accent-sun",
+      note: "latar, bukan teks",
+    },
+    {
+      name: "on-accent",
+      value: "#554016",
+      token: "text-on-accent",
+      note: "teks di atas aksen",
+    },
+  ]}
+/>
+
+## Status
+
+<SwatchGrid
+  items={[
+    { name: "success", value: "#267841", token: "text-success" },
+    { name: "danger", value: "#b42318", token: "text-danger" },
+    { name: "danger-bg", value: "#fef3f2", token: "bg-danger-bg" },
+    { name: "warning", value: "#b54708", token: "text-warning" },
+    { name: "warning-bg", value: "#fffaeb", token: "bg-warning-bg" },
+    { name: "info", value: "#1d4ed8", token: "text-info" },
+    { name: "info-bg", value: "#eff4ff", token: "bg-info-bg" },
+  ]}
+/>
+
+## Teks redup: sudah diterapkan
+
+Ini perbandingan langsung untuk 1 dari 4 keputusan audit. Sebelum diputuskan, **token lama tetap dipakai** dan nilainya tidak diubah.
+
+<Compare
+  title="Teks redup (muted): sekarang gagal kontras AA"
+  before="#a1afa4"
+  after="#5f7163"
+/>
+<Compare title="Teks navbar (nav-text)" before="#8e9e92" after="#5f7163">
+  Beranda · Feed · Agenda
+</Compare>
+<Compare title="Teks footer" before="#788a7e" after="#556658">
+  Pedoman Komunitas · Kebijakan Privasi
+</Compare>

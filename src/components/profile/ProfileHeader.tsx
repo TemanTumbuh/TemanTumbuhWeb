@@ -3,8 +3,9 @@
 import { motion, type Variants } from "framer-motion";
 import { Pencil, ShieldCheck } from "lucide-react";
 import type { User } from "@/types/feed.types";
-import type { ProfileStats } from "@/lib/feedHelpers";
+import { formatJoinedDate, type ProfileStats } from "@/lib/feedHelpers";
 import UserAvatar from "@/components/UserAvatar";
+import Button from "@/components/ui/Button";
 import AnimatedNumber from "./AnimatedNumber";
 
 // Kurva ease-out yang tegas di awal lalu melandai — terasa "mendarat"
@@ -49,7 +50,7 @@ function Stat({ value, label, delay }: StatProps) {
     <div className="text-center sm:text-left">
       <dt className="sr-only">{label}</dt>
       <dd>
-        <span className="block text-lg font-bold text-[#2d4632] tabular-nums sm:text-xl">
+        <span className="block text-lg font-bold text-brand-700 tabular-nums sm:text-xl">
           <AnimatedNumber value={value} delay={delay} />
         </span>
         <span className="text-xs text-[#657668] sm:text-sm">{label}</span>
@@ -60,8 +61,10 @@ function Stat({ value, label, delay }: StatProps) {
 
 interface ProfileHeaderProps {
   user: User;
-  stats: ProfileStats;
-  onEdit: () => void;
+  /** Null = statistik belum tersedia dari server; angka disembunyikan. */
+  stats: ProfileStats | null;
+  /** Kosong = profil orang lain: tanpa tombol edit. */
+  onEdit?: () => void;
 }
 
 export default function ProfileHeader({
@@ -71,6 +74,7 @@ export default function ProfileHeader({
 }: ProfileHeaderProps) {
   const username =
     user.username || user.name.toLowerCase().replace(/\s+/g, "_");
+  const joinedLabel = user.createdAt ? formatJoinedDate(user.createdAt) : "";
 
   return (
     <motion.header
@@ -84,7 +88,7 @@ export default function ProfileHeader({
           src={user.avatar}
           name={user.name}
           size={144}
-          className="ring-4 ring-[#e8efe9]"
+          className="ring-4 ring-sage-100"
         />
       </motion.div>
 
@@ -94,18 +98,15 @@ export default function ProfileHeader({
           variants={item}
           className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4"
         >
-          <h1 className="min-w-0 truncate text-xl font-semibold text-[#2d4632] sm:text-2xl">
+          <h1 className="min-w-0 truncate text-xl font-semibold text-brand-700 sm:text-2xl">
             @{username}
           </h1>
 
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex items-center gap-2 rounded-full border border-[#cfe0d3] bg-white px-5 py-2 text-sm font-semibold text-[#2d4632] transition hover:border-[#2f8f4e] hover:bg-[#eaf6ee]"
-          >
-            <Pencil size={15} />
-            Edit Profil
-          </button>
+          {onEdit && (
+            <Button variant="secondary" size="sm" onClick={onEdit} icon={<Pencil size={15} />}>
+              Edit Profil
+            </Button>
+          )}
 
           {user.role === "admin" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf6ee] px-3 py-1 text-xs font-semibold text-[#2f8f4e]">
@@ -115,22 +116,32 @@ export default function ProfileHeader({
           )}
         </motion.div>
 
-        {/* Baris 2 — nama lengkap, tepat di bawah username */}
-        <motion.p
-          variants={item}
-          className="mt-2 text-center font-semibold text-[#2d4632] sm:text-left"
-        >
-          {user.name}
-        </motion.p>
+        {/* Baris 2 — nama lengkap. Disembunyikan bila sama dengan username
+            (saat ini backend belum punya kolom nama terpisah), supaya tidak
+            tampil dua kali. */}
+        {user.name !== username && (
+          <motion.p
+            variants={item}
+            className="mt-2 text-center font-semibold text-brand-700 sm:text-left"
+          >
+            {user.name}
+          </motion.p>
+        )}
 
-        {/* Baris 3 — statistik */}
+        {/* Baris 3 — statistik. Pengikut/mengikuti menunggu fitur follow (Fase 2). */}
         <motion.dl
           variants={item}
-          className="mt-6 flex justify-center gap-10 sm:justify-start sm:gap-12"
+          className="mt-6 flex items-end justify-center gap-10 sm:justify-start sm:gap-12"
         >
-          <Stat value={stats.posts} label="postingan" delay={0.35} />
-          <Stat value={stats.followers} label="pengikut" delay={0.45} />
-          <Stat value={stats.following} label="mengikuti" delay={0.55} />
+          {stats && <Stat value={stats.posts} label="postingan" delay={0.35} />}
+          {joinedLabel && (
+            <div className="text-center sm:text-left">
+              <dt className="text-xs text-sage-500 sm:text-sm">Bergabung sejak</dt>
+              <dd className="text-sm font-semibold text-brand-700 sm:text-base">
+                {joinedLabel}
+              </dd>
+            </div>
+          )}
         </motion.dl>
 
         {/* Baris 4 — bio */}
@@ -138,7 +149,8 @@ export default function ProfileHeader({
           variants={item}
           className="mt-5 max-w-prose text-center text-sm leading-relaxed text-[#657668] sm:text-left"
         >
-          {user.bio || "Belum ada bio. Ceritakan sedikit tentang dirimu."}
+          {user.bio ||
+            (onEdit ? "Belum ada bio. Ceritakan sedikit tentang dirimu." : "Belum ada bio.")}
         </motion.p>
       </div>
     </motion.header>

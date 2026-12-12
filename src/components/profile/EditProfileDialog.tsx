@@ -1,168 +1,163 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Camera } from "lucide-react";
 import type { User } from "@/types/feed.types";
+import type { UserDto } from "@/lib/normalize/user";
 import UserAvatar from "@/components/UserAvatar";
+import Dialog from "@/components/ui/Dialog";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import { ApiError } from "@/lib/http";
+import { friendlyError } from "@/lib/http/friendlyError";
+import { PROFILE_RULES, updateProfile, type UpdateProfileInput } from "@/services/userService";
 
 interface EditProfileDialogProps {
   user: User;
-  onSave: (patch: Partial<User>) => void;
+  /** Dipanggil dengan data user terbaru dari server setelah berhasil disimpan. */
+  onSaved: (dto: UserDto) => void;
   onClose: () => void;
 }
 
-const FIELD_SHELL =
-  "flex items-center rounded-2xl bg-white px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(111,125,108,0.18)] transition focus-within:shadow-[inset_0_0_0_1.5px_rgba(58,90,64,0.7),0_0_0_4px_rgba(58,90,64,0.16)]";
-const FIELD_INPUT =
-  "auth-input w-full border-0 bg-transparent text-sm text-[#2a332d] outline-none placeholder:text-[#9ea49b]";
-const FIELD_LABEL =
-  "mb-1.5 block text-[0.62rem] font-semibold tracking-[0.18em] text-[#586557] uppercase";
+const FORM_ID = "edit-profile-form";
+
+type FieldErrors = Partial<Record<"username" | "bio", string>>;
+
+/** Ubah error API jadi pesan per kolom (409 username, ValidationError Zod). */
+function toFieldErrors(err: unknown): FieldErrors {
+  if (!(err instanceof ApiError)) return {};
+  if (err.status === 409) return { username: "Nama pengguna ini sudah dipakai. Coba yang lain." };
+  const fields: FieldErrors = {};
+  for (const d of err.details) {
+    if (d.field === "username") {
+      fields.username = `Nama pengguna ${PROFILE_RULES.usernameMin}–${PROFILE_RULES.usernameMax} karakter.`;
+    }
+    if (d.field === "bio") fields.bio = `Bio maksimal ${PROFILE_RULES.bioMax} karakter.`;
+  }
+  return fields;
+}
 
 /**
- * Form edit profil. Sama seperti ConfirmDialog, dibangun di atas <dialog>
- * native supaya dapat role/aria-modal, focus trap, Esc, dan pengembalian
- * fokus tanpa implementasi manual.
+ * Form edit profil di atas komponen `Dialog` (focus trap, Esc, klik latar,
+ * pengembalian fokus).
  *
  * Komponen ini HANYA dirender saat dialog terbuka (lihat pemanggilnya). Jadi
  * isi form otomatis segar dari `user` lewat initializer useState setiap kali
- * dibuka — tidak perlu menyinkronkan state di dalam useEffect, yang justru
- * memicu cascading render (react-hooks/set-state-in-effect).
+ * dibuka — tidak perlu menyinkronkan state di dalam useEffect.
  */
-export default function EditProfileDialog({
-  user,
-  onSave,
-  onClose,
-}: EditProfileDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState(user.name);
+export default function EditProfileDialog({ user, onSaved, onClose }: EditProfileDialogProps) {
   const [username, setUsername] = useState(user.username ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
-  const [avatar, setAvatar] = useState(user.avatar);
 
-  // Buka sebagai modal saat komponen mount (efek ke DOM, bukan setState).
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
+  const save = useMutation({
+    mutationFn: (input: UpdateProfileInput) => updateProfile(user.id, input),
+    onSuccess: onSaved,
+  });
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+  const fieldErrors = toFieldErrors(save.error);
+  const generalError =
+    save.isError && Object.keys(fieldErrors).length === 0
+      ? friendlyError(save.error, "Profil gagal disimpan.")
+      : null;
 
-    const handleCancel = (e: Event) => {
-      e.preventDefault(); // state `open` yang jadi sumber kebenaran
-      onClose();
-    };
-
-    dialog.addEventListener("cancel", handleCancel);
-    return () => dialog.removeEventListener("cancel", handleCancel);
-  }, [onClose]);
+  const usernameTrimmed = username.trim();
+  const usernameTooShort = usernameTrimmed.length < PROFILE_RULES.usernameMin;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onSave({
-      name: name.trim() || user.name,
-      username: username.trim() || undefined,
-      bio: bio.trim() || undefined,
-      avatar: avatar.trim(),
-    });
+    if (usernameTooShort || save.isPending) return;
+
+    // Kirim hanya yang berubah.
+    const input: UpdateProfileInput = {};
+    if (usernameTrimmed !== (user.username ?? "")) input.username = usernameTrimmed;
+    const bioTrimmed = bio.trim();
+    if (bioTrimmed !== (user.bio ?? "")) input.bio = bioTrimmed || null;
+
+    if (Object.keys(input).length === 0) {
+      onClose();
+      return;
+    }
+    save.mutate(input);
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
-      aria-labelledby="edit-profile-title"
-      className="m-auto w-full max-w-md rounded-3xl border border-[#e8efe9] bg-[#fdfdfb] p-6 shadow-[0_24px_60px_-20px_rgba(20,32,24,0.35)] backdrop:bg-black/50"
+    <Dialog
+      open
+      onClose={onClose}
+      dismissible={!save.isPending}
+      title="Edit Profil"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            loading={save.isPending}
+            disabled={usernameTooShort}
+          >
+            Simpan
+          </Button>
+        </>
+      }
     >
-      <h2
-        id="edit-profile-title"
-        className="text-lg font-bold text-[#2d4632]"
-      >
-        Edit Profil
-      </h2>
-      <p className="mt-1 text-sm text-[#657668]">
-        Perubahan belum tersimpan ke server dan hilang saat halaman dimuat
-        ulang. Penyimpanan profil menyusul di integrasi profil.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form id={FORM_ID} onSubmit={handleSubmit} className="grid gap-4" noValidate>
+        {/* Foto profil — upload dari perangkat menunggu endpoint backend (gap N13). */}
         <div className="flex items-center gap-4">
-          <UserAvatar src={avatar} name={name} size={56} />
-          <div className="min-w-0 flex-1">
-            <label className="block">
-              <span className={FIELD_LABEL}>URL Avatar</span>
-              <span className={FIELD_SHELL}>
-                <input
-                  value={avatar}
-                  onChange={(e) => setAvatar(e.target.value)}
-                  placeholder="https://..."
-                  className={FIELD_INPUT}
-                />
-              </span>
-            </label>
+          <UserAvatar src={user.avatar} name={user.name} size={64} />
+          <div className="min-w-0">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon={<Camera size={15} />}
+              disabled
+              aria-describedby="avatar-upload-note"
+            >
+              Ganti Foto
+            </Button>
+            <p id="avatar-upload-note" className="mt-1.5 text-xs text-sage-500">
+              Upload foto dari perangkat segera hadir.
+            </p>
           </div>
         </div>
 
-        <label className="block">
-          <span className={FIELD_LABEL}>Nama</span>
-          <span className={FIELD_SHELL}>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={50}
-              required
-              className={FIELD_INPUT}
-            />
-          </span>
-        </label>
+        <Input
+          label="Nama Pengguna"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="temantumbuh_123"
+          minLength={PROFILE_RULES.usernameMin}
+          maxLength={PROFILE_RULES.usernameMax}
+          error={
+            fieldErrors.username ??
+            (usernameTrimmed.length > 0 && usernameTooShort
+              ? `Minimal ${PROFILE_RULES.usernameMin} karakter.`
+              : undefined)
+          }
+          required
+        />
 
-        <label className="block">
-          <span className={FIELD_LABEL}>Nama Pengguna</span>
-          <span className={FIELD_SHELL}>
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="temantumbuh_123"
-              maxLength={50}
-              className={FIELD_INPUT}
-            />
-          </span>
-        </label>
+        <Textarea
+          label="Bio"
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          rows={3}
+          maxLength={PROFILE_RULES.bioMax}
+          showCount
+          placeholder="Ceritakan sedikit tentang dirimu"
+          error={fieldErrors.bio}
+        />
 
-        <label className="block">
-          <span className={FIELD_LABEL}>Bio</span>
-          <span className={`${FIELD_SHELL} items-start`}>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              rows={3}
-              maxLength={200}
-              placeholder="Ceritakan sedikit tentang dirimu"
-              className={`${FIELD_INPUT} resize-none`}
-            />
-          </span>
-          <span className="mt-1 block text-right text-[0.7rem] text-[#8aa08f]">
-            {bio.length}/200
-          </span>
-        </label>
-
-        <div className="flex justify-end gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-[#cfe0d3] px-5 py-2.5 text-sm font-semibold text-[#556658] transition hover:bg-[#eef2ec]"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            className="rounded-full bg-[#2f8f4e] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f6b39]"
-          >
-            Simpan
-          </button>
-        </div>
+        {generalError && (
+          <p role="alert" className="rounded-control bg-danger-bg text-danger px-3 py-2 text-sm">
+            {generalError}
+          </p>
+        )}
       </form>
-    </dialog>
+    </Dialog>
   );
 }

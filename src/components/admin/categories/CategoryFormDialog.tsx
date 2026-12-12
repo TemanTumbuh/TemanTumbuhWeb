@@ -1,22 +1,24 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import type { FeedCategory } from "@/types/admin.types";
-
-type CategoryInput = Omit<FeedCategory, "id">;
+import React, { useState } from "react";
+import Dialog from "@/components/ui/Dialog";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { ApiError } from "@/lib/http";
+import { friendlyError } from "@/lib/http/friendlyError";
+import { CATEGORY_RULES, type CategoryInput } from "@/services/categoryService";
+import type { Category } from "@/types/post.types";
 
 interface CategoryFormDialogProps {
-  /** Lempar Error untuk menampilkan pesan di form (mis. slug duplikat). */
-  onSubmit: (data: CategoryInput) => Promise<void>;
+  /** Diisi = mode ubah. Kosong = buat baru. */
+  category?: Category;
+  /** Lempar error untuk menampilkan pesan di form (mis. slug duplikat). */
+  onSubmit: (data: Partial<CategoryInput>) => Promise<void>;
   onClose: () => void;
 }
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const DEFAULT_COLOR = "#3a5a40";
-
-const INPUT_CLASS =
-  "w-full rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary";
-const LABEL_CLASS = "mb-1.5 block text-sm font-semibold text-heading";
+const FORM_ID = "category-form";
 
 /** "Self Care & Wellness" → "self-care-wellness" */
 function slugify(value: string) {
@@ -25,51 +27,44 @@ function slugify(value: string) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .slice(0, CATEGORY_RULES.slugMax);
 }
 
 /**
- * Form buat kategori. Menggantikan tombol "Create Category" lama yang
- * langsung menyimpan entri dummy "New Category" tanpa bertanya — setiap klik
- * menambah duplikat dengan slug yang sama.
+ * Form buat/ubah kategori feed.
  *
- * Seperti EditProfileDialog: dibangun di atas <dialog> native (focus trap, Esc,
- * aria-modal gratis) dan HANYA dirender saat terbuka, sehingga isi form selalu
- * segar tanpa perlu reset state di useEffect.
+ * Backend hanya menyimpan nama, slug, dan status aktif. Field deskripsi dan
+ * warna dari desain lama dihapus karena tidak bisa disimpan (lihat N6 di
+ * Gap Backend).
+ *
+ * Komponen ini HANYA dirender saat terbuka (lihat pemanggilnya), sehingga isi
+ * form selalu segar tanpa perlu reset state di useEffect.
  */
 export default function CategoryFormDialog({
+  category,
   onSubmit,
   onClose,
 }: CategoryFormDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  // Slug mengikuti nama sampai admin mengeditnya sendiri.
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [description, setDescription] = useState("");
-  const [color, setColor] = useState(DEFAULT_COLOR);
-  const [status, setStatus] = useState<FeedCategory["status"]>("draft");
+  const isEdit = !!category;
+  const [name, setName] = useState(category?.name ?? "");
+  const [slug, setSlug] = useState(category?.slug ?? "");
+  // Slug mengikuti nama sampai admin mengeditnya sendiri. Saat mengubah,
+  // slug lama dipertahankan supaya filter yang sudah dibagikan tidak rusak.
+  const [slugTouched, setSlugTouched] = useState(isEdit);
+  const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [slugTaken, setSlugTaken] = useState(false);
 
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleCancel = (e: Event) => {
-      e.preventDefault();
-      if (!submitting) onClose();
-    };
-
-    dialog.addEventListener("cancel", handleCancel);
-    return () => dialog.removeEventListener("cancel", handleCancel);
-  }, [onClose, submitting]);
-
-  const slugInvalid = slug.length > 0 && !SLUG_PATTERN.test(slug);
+  const nameTrimmed = name.trim();
+  const nameInvalid =
+    nameTrimmed.length > 0 && nameTrimmed.length < CATEGORY_RULES.nameMin;
+  const slugInvalid =
+    slug.length > 0 &&
+    (slug.length < CATEGORY_RULES.slugMin || !CATEGORY_RULES.slugPattern.test(slug));
+  const canSubmit =
+    nameTrimmed.length >= CATEGORY_RULES.nameMin && !!slug && !slugInvalid;
 
   const handleNameChange = (value: string) => {
     setName(value);
@@ -78,160 +73,113 @@ export default function CategoryFormDialog({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim() || !slug || slugInvalid) return;
+    if (!canSubmit) return;
 
     setSubmitting(true);
     setError(null);
+    setSlugTaken(false);
+
+    // Saat mengubah, kirim hanya yang berubah.
+    const data: Partial<CategoryInput> = isEdit
+      ? {
+          ...(nameTrimmed !== category.name && { name: nameTrimmed }),
+          ...(slug !== category.slug && { slug }),
+          ...(isActive !== category.isActive && { is_active: isActive }),
+        }
+      : { name: nameTrimmed, slug, is_active: isActive };
+
+    if (isEdit && Object.keys(data).length === 0) {
+      onClose();
+      return;
+    }
 
     try {
-      await onSubmit({
-        name: name.trim(),
-        slug,
-        description: description.trim(),
-        color,
-        status,
-      });
+      await onSubmit(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan kategori.");
+      if (err instanceof ApiError && err.status === 409) setSlugTaken(true);
+      else setError(friendlyError(err, "Gagal menyimpan kategori."));
       setSubmitting(false);
     }
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      onClick={(e) => {
-        if (e.target === dialogRef.current && !submitting) onClose();
-      }}
-      aria-labelledby="category-form-title"
-      className="m-auto w-full max-w-lg rounded-3xl border border-admin-border bg-white p-6 shadow-lg backdrop:bg-black/50"
+    <Dialog
+      open
+      onClose={onClose}
+      size="lg"
+      dismissible={!submitting}
+      title={isEdit ? "Ubah Kategori" : "Buat Kategori"}
+      description="Kategori dipakai untuk mengelompokkan postingan di feed."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Batal
+          </Button>
+          <Button type="submit" form={FORM_ID} loading={submitting} disabled={!canSubmit}>
+            {submitting ? "Menyimpan…" : "Simpan"}
+          </Button>
+        </>
+      }
     >
-      <h2 id="category-form-title" className="text-lg font-bold text-heading">
-        Buat Kategori
-      </h2>
-      <p className="mt-1 text-sm text-muted">
-        Kategori dipakai untuk mengelompokkan postingan di feed.
-      </p>
+      <form id={FORM_ID} onSubmit={handleSubmit} className="grid gap-4" noValidate>
+        <Input
+          label="Nama"
+          value={name}
+          onChange={(e) => handleNameChange(e.target.value)}
+          maxLength={CATEGORY_RULES.nameMax}
+          required
+          placeholder="mis. Self Care"
+          error={
+            nameInvalid ? `Nama minimal ${CATEGORY_RULES.nameMin} karakter.` : undefined
+          }
+        />
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-        <div>
-          <label htmlFor="category-name" className={LABEL_CLASS}>
-            Nama
-          </label>
-          <input
-            id="category-name"
-            value={name}
-            onChange={(e) => handleNameChange(e.target.value)}
-            maxLength={40}
-            required
-            placeholder="mis. Self Care"
-            className={INPUT_CLASS}
-          />
-        </div>
+        <Input
+          label="Slug"
+          value={slug}
+          onChange={(e) => {
+            setSlugTouched(true);
+            setSlugTaken(false);
+            setSlug(e.target.value.toLowerCase());
+          }}
+          maxLength={CATEGORY_RULES.slugMax}
+          required
+          placeholder="self-care"
+          className="font-mono"
+          error={
+            slugTaken
+              ? "Slug ini sudah dipakai kategori lain."
+              : slugInvalid
+                ? "Minimal 2 karakter: huruf kecil, angka, dan tanda hubung (tidak di awal/akhir)."
+                : undefined
+          }
+          hint={
+            isEdit
+              ? "Dipakai di URL & filter feed. Mengubahnya membuat tautan lama tidak berlaku."
+              : "Dipakai di URL & filter feed. Terisi otomatis dari nama."
+          }
+        />
 
-        <div>
-          <label htmlFor="category-slug" className={LABEL_CLASS}>
-            Slug
-          </label>
-          <input
-            id="category-slug"
-            value={slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setSlug(e.target.value.toLowerCase());
-            }}
-            maxLength={40}
-            required
-            placeholder="self-care"
-            aria-invalid={slugInvalid}
-            aria-describedby="category-slug-hint"
-            className={`${INPUT_CLASS} font-mono ${slugInvalid ? "border-red-400 focus:ring-red-400" : ""}`}
-          />
-          <p
-            id="category-slug-hint"
-            className={`mt-1 text-xs ${slugInvalid ? "text-red-600" : "text-muted"}`}
-          >
-            {slugInvalid
-              ? "Hanya huruf kecil, angka, dan tanda hubung (tidak di awal/akhir)."
-              : "Dipakai di URL & filter feed. Terisi otomatis dari nama."}
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="category-description" className={LABEL_CLASS}>
-            Deskripsi
-          </label>
-          <textarea
-            id="category-description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            maxLength={160}
-            placeholder="Jelaskan singkat isi kategori ini"
-            className={`${INPUT_CLASS} resize-none`}
-          />
-          <p className="mt-1 text-right text-xs text-muted">
-            {description.length}/160
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="category-color" className={LABEL_CLASS}>
-              Warna
-            </label>
-            <div className="flex items-center gap-3 rounded-xl border border-admin-border px-3 py-1.5">
-              <input
-                id="category-color"
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
-              />
-              <span className="font-mono text-sm text-muted uppercase">{color}</span>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="category-status" className={LABEL_CLASS}>
-              Status
-            </label>
-            <select
-              id="category-status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as FeedCategory["status"])}
-              className={INPUT_CLASS}
-            >
-              <option value="draft">Draft</option>
-              <option value="active">Active</option>
-            </select>
-          </div>
-        </div>
+        <Select
+          label="Status"
+          value={isActive ? "active" : "inactive"}
+          onChange={(e) => setIsActive(e.target.value === "active")}
+          options={[
+            { value: "active", label: "Aktif" },
+            { value: "inactive", label: "Nonaktif" },
+          ]}
+          hint="Kategori nonaktif tidak muncul di feed dan tidak bisa dipilih saat membuat postingan."
+        />
 
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-control bg-danger-bg text-danger px-4 py-2.5 text-sm"
+          >
             {error}
           </p>
         )}
-
-        <div className="flex justify-end gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="rounded-xl border border-admin-border px-4 py-2 text-sm font-medium text-[#556658] hover:bg-admin-bg disabled:opacity-60"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={submitting || !name.trim() || !slug || slugInvalid}
-            className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? "Menyimpan…" : "Simpan"}
-          </button>
-        </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

@@ -46,3 +46,7 @@ node_modules
 AGENTS.md
 CLAUDE.md
 node_modules
+
+# storybook
+storybook-static
+*storybook.log

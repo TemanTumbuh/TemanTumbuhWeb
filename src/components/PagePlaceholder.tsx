@@ -24,7 +24,7 @@ export default function PagePlaceholder({
         🌱
       </span>
 
-      <h1 className="text-2xl font-semibold tracking-tight text-[#2d4632] sm:text-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-brand-700 sm:text-3xl">
         {title}
       </h1>
 
@@ -34,7 +34,7 @@ export default function PagePlaceholder({
 
       <Link
         href={backHref}
-        className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#3a5a40] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2d4632]"
+        className="mt-8 inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
       >
         {backLabel}
       </Link>

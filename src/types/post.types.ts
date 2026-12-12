@@ -56,3 +56,26 @@ export interface Category {
   slug: string;
   isActive: boolean;
 }
+
+/** Status like satu post (`POST /:id/like`, `GET /:id/like/status`). */
+export interface LikeState {
+  liked: boolean;
+  likesCount: number;
+}
+
+/** Komentar (`GET/POST /api/v1/posts/:id/comments`), sudah camelCase dari backend. */
+export interface PostComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  /** Disiapkan backend untuk balasan; belum dipakai. */
+  parentId: string | null;
+  /** Null bila akun penulisnya sudah tidak ada. */
+  author: PostAuthor | null;
+}
+
+/** Satu halaman komentar, terbaru lebih dulu (cursor-based). */
+export interface CommentPage {
+  comments: PostComment[];
+  nextCursor: string | null;
+}
