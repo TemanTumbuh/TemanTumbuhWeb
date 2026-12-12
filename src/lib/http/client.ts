@@ -155,6 +155,8 @@ export const http = {
     request<T>(path, { ...opts, method: "POST", body }),
   patch: <T>(path: string, body?: RequestOptions["body"], opts?: BodylessOptions) =>
     request<T>(path, { ...opts, method: "PATCH", body }),
+  put: <T>(path: string, body?: RequestOptions["body"], opts?: BodylessOptions) =>
+    request<T>(path, { ...opts, method: "PUT", body }),
   del: <T>(path: string, opts?: BodylessOptions) =>
     request<T>(path, { ...opts, method: "DELETE" }),
 };

@@ -14,6 +14,7 @@ import {
   Images,
   Info,
   Calendar,
+  ShieldCheck,
 } from "lucide-react";
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -24,6 +25,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
   Images,
   Info,
   Calendar,
+  ShieldCheck,
 };
 
 export const ADMIN_SIDEBAR_ID = "admin-sidebar";
