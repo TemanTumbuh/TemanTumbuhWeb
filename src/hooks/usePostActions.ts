@@ -16,7 +16,9 @@ import {
   getLikeStatus,
   listComments,
   toggleLike,
+  updatePost,
   type CreatePostInput,
+  type UpdatePostInput,
 } from "@/services/postService";
 import type { CommentPage, LikeState, Post, PostPage } from "@/types/post.types";
 
@@ -60,6 +62,25 @@ export function useCreatePost() {
     // Juga saat GAGAL: backend menyimpan post SEBELUM memproses gambar dan tidak
     // membatalkannya bila upload gagal (gap N12), jadi post bisa sudah ada.
     onSettled: () => qc.invalidateQueries({ queryKey: ALL_FEEDS }),
+  });
+}
+
+export function useUpdatePost(post: Post) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdatePostInput) => updatePost(post.id, input),
+    onSuccess: (updated, input) => {
+      // Hitungan like/komentar dari cache lebih baru dari respons PATCH.
+      patchPostInFeeds(qc, post.id, (p) => ({
+        ...p,
+        content: updated.content,
+        category: updated.category,
+      }));
+      // Pindah kategori: feed yang difilter per kategori perlu dimuat ulang.
+      if (input.categoryId !== undefined) {
+        qc.invalidateQueries({ queryKey: ALL_FEEDS });
+      }
+    },
   });
 }
 

@@ -63,7 +63,8 @@ interface ProfileHeaderProps {
   user: User;
   /** Null = statistik belum tersedia dari server; angka disembunyikan. */
   stats: ProfileStats | null;
-  onEdit: () => void;
+  /** Kosong = profil orang lain: tanpa tombol edit. */
+  onEdit?: () => void;
 }
 
 export default function ProfileHeader({
@@ -101,9 +102,11 @@ export default function ProfileHeader({
             @{username}
           </h1>
 
-          <Button variant="secondary" size="sm" onClick={onEdit} icon={<Pencil size={15} />}>
-            Edit Profil
-          </Button>
+          {onEdit && (
+            <Button variant="secondary" size="sm" onClick={onEdit} icon={<Pencil size={15} />}>
+              Edit Profil
+            </Button>
+          )}
 
           {user.role === "admin" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf6ee] px-3 py-1 text-xs font-semibold text-[#2f8f4e]">
@@ -146,7 +149,8 @@ export default function ProfileHeader({
           variants={item}
           className="mt-5 max-w-prose text-center text-sm leading-relaxed text-[#657668] sm:text-left"
         >
-          {user.bio || "Belum ada bio. Ceritakan sedikit tentang dirimu."}
+          {user.bio ||
+            (onEdit ? "Belum ada bio. Ceritakan sedikit tentang dirimu." : "Belum ada bio.")}
         </motion.p>
       </div>
     </motion.header>

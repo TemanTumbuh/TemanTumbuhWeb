@@ -75,6 +75,24 @@ export async function createPost({
   return unwrapData<Post>(body);
 }
 
+export interface UpdatePostInput {
+  content?: string;
+  /** `null` = lepaskan kategori. */
+  categoryId?: string | null;
+}
+
+/**
+ * `PATCH /api/v1/posts/:id` — hanya pemilik post. Isi tidak boleh kosong
+ * bila post tidak punya gambar. Balikan post terbaru.
+ */
+export async function updatePost(postId: string, input: UpdatePostInput): Promise<Post> {
+  const body: Record<string, unknown> = {};
+  if (input.content !== undefined) body.content = input.content;
+  // Backend menerima string kosong sebagai "tanpa kategori".
+  if (input.categoryId !== undefined) body.categoryId = input.categoryId ?? "";
+  return unwrapData<Post>(await http.patch(`/api/v1/posts/${postId}`, body, { auth: true }));
+}
+
 /** `DELETE /api/v1/posts/:id` — pemilik, atau pemegang `posts:delete:any`. */
 export async function deletePost(postId: string): Promise<void> {
   await http.del(`/api/v1/posts/${postId}`, { auth: true });

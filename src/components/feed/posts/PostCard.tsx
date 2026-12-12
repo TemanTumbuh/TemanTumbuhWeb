@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { ImageOff, Pin, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ImageOff, Pencil, Pin, Trash2 } from "lucide-react";
 import type { Post, PostMedia } from "@/types/post.types";
 import type { User } from "@/types/feed.types";
 import { formatDate } from "@/lib/feedHelpers";
@@ -11,6 +12,7 @@ import PostActions from "./PostActions";
 import UserAvatar from "@/components/UserAvatar";
 import ConfirmDialog from "@/components/admin/shared/ConfirmDialog";
 import CommentSection from "./CommentSection";
+import EditPostDialog from "./EditPostDialog";
 import { useDeletePost } from "@/hooks/usePostActions";
 import { canModerate } from "@/lib/postPermissions";
 import { friendlyError } from "@/lib/http/friendlyError";
@@ -122,22 +124,33 @@ export default function PostCard({ post, isLoggedIn, currentUser }: PostCardProp
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deletePost = useDeletePost();
   const deletable = canModerate(currentUser, post.author?.id);
+  // Backend hanya mengizinkan pemilik mengubah post (admin tidak).
+  const editable = !!currentUser && currentUser.id === post.author?.id;
+  const [editing, setEditing] = useState(false);
 
   return (
     <article className="overflow-hidden rounded-xl border border-gray-200 bg-white transition-all hover:shadow-md">
       {/* Header */}
       <div className="p-5">
         <div className="flex gap-3">
-          <UserAvatar
-            src={post.author?.avatarUrl ?? undefined}
-            name={authorName}
-            size={48}
-          />
+          {post.author ? (
+            <Link href={`/u/${post.author.id}`} aria-label={`Profil ${authorName}`} className="shrink-0">
+              <UserAvatar src={post.author.avatarUrl ?? undefined} name={authorName} size={48} />
+            </Link>
+          ) : (
+            <UserAvatar name={authorName} size={48} />
+          )}
 
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <h3 className="truncate text-sm font-semibold text-gray-900">
-                {authorName}
+                {post.author ? (
+                  <Link href={`/u/${post.author.id}`} className="hover:underline">
+                    {authorName}
+                  </Link>
+                ) : (
+                  authorName
+                )}
               </h3>
               {post.category && (
                 <span
@@ -160,6 +173,17 @@ export default function PostCard({ post, isLoggedIn, currentUser }: PostCardProp
             </time>
           </div>
 
+          {editable && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-brand-600"
+              aria-label="Ubah postingan"
+              title="Ubah postingan"
+            >
+              <Pencil size={16} />
+            </button>
+          )}
           {deletable && (
             <button
               type="button"
@@ -200,6 +224,8 @@ export default function PostCard({ post, isLoggedIn, currentUser }: PostCardProp
       </div>
 
       {commentsOpen && <CommentSection postId={post.id} currentUser={currentUser} />}
+
+      {editing && <EditPostDialog post={post} onClose={() => setEditing(false)} />}
 
       {deletable && (
         <ConfirmDialog
