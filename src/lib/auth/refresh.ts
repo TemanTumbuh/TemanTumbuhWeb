@@ -1,6 +1,12 @@
 import { API_BASE_URL } from "../http/config";
 import { isTimeoutError } from "../http/timeout";
-import { setSession, clearSession, getAccessToken, getRefreshToken } from "./tokenStore";
+import {
+  setSession,
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  markSessionEnded,
+} from "./tokenStore";
 import { announceAccessToken } from "./tabSync";
 
 /**
@@ -70,6 +76,7 @@ async function exchange(staleAccessToken: string | null): Promise<string> {
     // kalau sudah berganti, tab lain baru merotasinya dan sesi masih hidup.
     if (isRejected(res.status) && getRefreshToken() === refreshToken) {
       clearSession();
+      markSessionEnded();
     }
     // 5xx / gangguan server: biarkan token supaya sesi pulih nanti.
     throw new Error(

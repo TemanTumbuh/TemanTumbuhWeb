@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Grid3x3, Sprout } from "lucide-react";
+import { Grid3x3 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { normalizeUser, type UserDto } from "@/lib/normalize/user";
 import { getUserStats } from "@/services/userService";
-import EmptyState from "@/components/ui/EmptyState";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import EditProfileDialog from "@/components/profile/EditProfileDialog";
+import UserPostHistory from "@/components/profile/UserPostHistory";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -58,7 +58,10 @@ export default function ProfilePage() {
   const stats = statsQuery.data ? { posts: statsQuery.data.postsCount } : null;
 
   const handleSaved = (dto: UserDto) => {
-    updateUser(normalizeUser(dto));
+    // PATCH /api/users/:id tidak membawa role & permission: pertahankan milik sesi.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { role, permissions, isSuperadmin, ...profile } = normalizeUser(dto);
+    updateUser(profile);
     setIsEditOpen(false);
   };
 
@@ -100,12 +103,7 @@ export default function ProfilePage() {
           </motion.div>
 
           <div className="mt-6">
-            {/* Riwayat postingan menunggu filter per user di backend (gap N7). */}
-            <EmptyState
-              icon={<Sprout size={26} />}
-              title="Riwayat postingan segera hadir"
-              description="Untuk sementara, postinganmu bisa dilihat di Feed bersama postingan teman-teman lain."
-            />
+            <UserPostHistory userId={currentUser.id} isOwn />
           </div>
 
           {/* Dirender hanya saat terbuka: mount/unmount yang mengurus reset
@@ -114,6 +112,7 @@ export default function ProfilePage() {
             <EditProfileDialog
               user={currentUser}
               onSaved={handleSaved}
+              onAvatarSaved={(dto) => updateUser({ avatar: normalizeUser(dto).avatar })}
               onClose={() => setIsEditOpen(false)}
             />
           )}

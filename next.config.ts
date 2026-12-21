@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
-import { ALLOWED_IMAGE_HOSTS } from "./src/lib/imageHosts";
+import { ALLOWED_IMAGE_HOSTS, LOCAL_MEDIA_ORIGIN } from "./src/lib/imageHosts";
+
+// Supabase Storage lokal (http, IP privat) hanya diizinkan bila env-nya diisi.
+const localMedia = LOCAL_MEDIA_ORIGIN ? new URL(LOCAL_MEDIA_ORIGIN) : null;
 
 // Origin API sebenarnya yang dituju proxy `/bff`. Override via env bila perlu
 // (mis. menunjuk ke API lokal saat pengembangan backend).
@@ -12,10 +15,23 @@ const nextConfig: NextConfig = {
     // Diturunkan dari satu sumber di src/lib/imageHosts.ts, yang juga dipakai
     // UserAvatar untuk memeriksa URL sebelum dirender — supaya daftar izin di
     // sini tidak pernah berbeda dengan daftar yang dicek di runtime.
-    remotePatterns: ALLOWED_IMAGE_HOSTS.map((hostname) => ({
-      protocol: "https" as const,
-      hostname,
-    })),
+    remotePatterns: [
+      ...ALLOWED_IMAGE_HOSTS.map((hostname) => ({
+        protocol: "https" as const,
+        hostname,
+      })),
+      ...(localMedia
+        ? [
+            {
+              protocol: localMedia.protocol.replace(":", "") as "http" | "https",
+              hostname: localMedia.hostname,
+              port: localMedia.port,
+            },
+          ]
+        : []),
+    ],
+    // next/image menolak IP privat secara bawaan; hanya dibuka untuk BE lokal.
+    dangerouslyAllowLocalIP: !!localMedia,
   },
   async rewrites() {
     // Proxy same-origin: browser memanggil `/bff/*`, Next server meneruskan ke

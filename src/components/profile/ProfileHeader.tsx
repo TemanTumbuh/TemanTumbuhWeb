@@ -3,7 +3,7 @@
 import { motion, type Variants } from "framer-motion";
 import { Pencil, ShieldCheck } from "lucide-react";
 import type { User } from "@/types/feed.types";
-import { formatJoinedDate, type ProfileStats } from "@/lib/feedHelpers";
+import type { ProfileStats } from "@/lib/feedHelpers";
 import UserAvatar from "@/components/UserAvatar";
 import Button from "@/components/ui/Button";
 import AnimatedNumber from "./AnimatedNumber";
@@ -59,6 +59,24 @@ function Stat({ value, label, delay }: StatProps) {
   );
 }
 
+/**
+ * Pengikut/mengikuti: backend belum punya fitur follow (Fase 2), jadi angka
+ * ditampilkan "—" sampai endpoint-nya ada.
+ */
+function PendingStat({ label }: { label: string }) {
+  return (
+    <div className="text-center sm:text-left" title="Fitur ikuti segera hadir">
+      <dt className="sr-only">{label}</dt>
+      <dd>
+        <span className="block text-lg font-bold text-sage-400 sm:text-xl" aria-label="belum tersedia">
+          —
+        </span>
+        <span className="text-xs text-[#657668] sm:text-sm">{label}</span>
+      </dd>
+    </div>
+  );
+}
+
 interface ProfileHeaderProps {
   user: User;
   /** Null = statistik belum tersedia dari server; angka disembunyikan. */
@@ -74,7 +92,6 @@ export default function ProfileHeader({
 }: ProfileHeaderProps) {
   const username =
     user.username || user.name.toLowerCase().replace(/\s+/g, "_");
-  const joinedLabel = user.createdAt ? formatJoinedDate(user.createdAt) : "";
 
   return (
     <motion.header
@@ -128,20 +145,14 @@ export default function ProfileHeader({
           </motion.p>
         )}
 
-        {/* Baris 3 — statistik. Pengikut/mengikuti menunggu fitur follow (Fase 2). */}
+        {/* Baris 3 — statistik. Angka pengikut/mengikuti menunggu fitur follow (Fase 2). */}
         <motion.dl
           variants={item}
           className="mt-6 flex items-end justify-center gap-10 sm:justify-start sm:gap-12"
         >
           {stats && <Stat value={stats.posts} label="postingan" delay={0.35} />}
-          {joinedLabel && (
-            <div className="text-center sm:text-left">
-              <dt className="text-xs text-sage-500 sm:text-sm">Bergabung sejak</dt>
-              <dd className="text-sm font-semibold text-brand-700 sm:text-base">
-                {joinedLabel}
-              </dd>
-            </div>
-          )}
+          <PendingStat label="pengikut" />
+          <PendingStat label="mengikuti" />
         </motion.dl>
 
         {/* Baris 4 — bio */}

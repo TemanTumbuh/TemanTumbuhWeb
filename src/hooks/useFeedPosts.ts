@@ -3,13 +3,15 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { listPosts } from "@/services/postService";
+import { useAuth } from "@/hooks/useAuth";
 import type { Post } from "@/types/post.types";
 
 const PAGE_SIZE = 10;
 
 /** Dipakai juga untuk invalidasi setelah membuat/menghapus post (PR4). */
-export const feedPostsKey = (categoryId: string | null) =>
-  ["posts", "feed", { categoryId }] as const;
+// viewerId ikut di key: `likedByMe` berbeda per user yang login.
+export const feedPostsKey = (categoryId: string | null, viewerId: string | null = null) =>
+  ["posts", "feed", { categoryId, viewerId }] as const;
 
 /**
  * Feed dengan cursor-based pagination (`GET /api/v1/posts`).
@@ -18,12 +20,15 @@ export const feedPostsKey = (categoryId: string | null) =>
  * sudah pernah dibuka langsung menampilkan data tanpa menunggu.
  */
 export function useFeedPosts(categoryId: string | null) {
+  const { currentUser, isReady } = useAuth();
   const query = useInfiniteQuery({
-    queryKey: feedPostsKey(categoryId),
+    queryKey: feedPostsKey(categoryId, currentUser?.id ?? null),
     queryFn: ({ pageParam, signal }) =>
       listPosts({ limit: PAGE_SIZE, cursor: pageParam, categoryId, signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // Tunggu sesi dipulihkan supaya feed tidak dimuat dua kali (anonim lalu login).
+    enabled: isReady,
   });
 
   // Gabungkan semua halaman. Dedupe per id: bila ada post baru masuk di antara

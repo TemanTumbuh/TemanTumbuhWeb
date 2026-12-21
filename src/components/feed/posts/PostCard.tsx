@@ -168,9 +168,17 @@ export default function PostCard({ post, isLoggedIn, currentUser }: PostCardProp
                 </span>
               )}
             </div>
-            <time dateTime={post.createdAt} className="text-xs text-gray-500">
-              {formatDate(post.createdAt)}
-            </time>
+            <p className="text-xs text-gray-500">
+              <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+              {post.updatedAt && (
+                <>
+                  {" · "}
+                  <time dateTime={post.updatedAt} title={`Diedit ${formatDate(post.updatedAt)}`}>
+                    diedit
+                  </time>
+                </>
+              )}
+            </p>
           </div>
 
           {editable && (

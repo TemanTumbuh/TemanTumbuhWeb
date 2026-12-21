@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { Heart, MessageCircle, Sprout } from "lucide-react";
-import type { MockPost } from "@/types/feed.types";
+import type { Post } from "@/types/post.types";
 import EmptyState from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/feedHelpers";
+import { isAllowedImageSrc } from "@/lib/imageHosts";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -25,16 +26,32 @@ const tile: Variants = {
 };
 
 interface ProfilePostGridProps {
-  posts: MockPost[];
+  posts: Post[];
+  /** Teks kosong berbeda untuk profil sendiri dan profil orang lain. */
+  isOwn?: boolean;
+  /** Klik kotak postingan → buka pop-up detail. */
+  onOpen?: (post: Post) => void;
 }
 
-export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
+/** Gambar pertama yang boleh dirender next/image, bila ada. */
+function coverImage(post: Post): string | null {
+  const image = [...post.media]
+    .filter((m) => m.mediaType === "image" && isAllowedImageSrc(m.mediaUrl))
+    .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  return image?.mediaUrl ?? null;
+}
+
+export default function ProfilePostGrid({ posts, isOwn = true, onOpen }: ProfilePostGridProps) {
   if (posts.length === 0) {
     return (
       <EmptyState
         icon={<Sprout size={26} />}
         title="Belum ada postingan"
-        description="Cerita pertamamu akan tampil di sini. Mulai dari hal kecil yang kamu pelajari hari ini."
+        description={
+          isOwn
+            ? "Cerita pertamamu akan tampil di sini. Mulai dari hal kecil yang kamu pelajari hari ini."
+            : "Anggota ini belum membagikan cerita."
+        }
       />
     );
   }
@@ -50,13 +67,24 @@ export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
       viewport={{ once: true, margin: "-60px" }}
       className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4"
     >
-      {posts.map((post) => (
+      {posts.map((post) => {
+        const image = coverImage(post);
+        const text = post.content ?? "";
+        return (
         <motion.li key={post.id} variants={tile}>
           <article className="group border-sage-100 bg-sage-50 relative aspect-square overflow-hidden rounded-2xl border">
-            {post.image ? (
+            {onOpen && (
+              <button
+                type="button"
+                onClick={() => onOpen(post)}
+                className="focus-visible:ring-brand-500 absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                aria-label={text ? `Buka postingan: ${text.slice(0, 60)}` : "Buka postingan"}
+              />
+            )}
+            {image ? (
               <Image
-                src={post.image}
-                alt={`Postingan: ${post.content.slice(0, 60)}`}
+                src={image}
+                alt={text ? `Postingan: ${text.slice(0, 60)}` : "Postingan bergambar"}
                 fill
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 260px"
                 className="object-cover transition duration-300 group-hover:scale-105"
@@ -64,10 +92,10 @@ export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
             ) : (
               <div className="flex h-full flex-col justify-between p-4">
                 <p className="line-clamp-6 text-[0.8rem] leading-relaxed text-[#3d4f42]">
-                  {post.content}
+                  {text}
                 </p>
                 <span className="text-[0.65rem] font-semibold tracking-wide text-[#8aa08f] uppercase">
-                  {formatDate(post.timestamp)}
+                  {formatDate(post.createdAt)}
                 </span>
               </div>
             )}
@@ -76,16 +104,17 @@ export default function ProfilePostGrid({ posts }: ProfilePostGridProps) {
             <div className="bg-brand-900/55 pointer-events-none absolute inset-0 flex items-center justify-center gap-6 opacity-0 transition duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
                 <Heart size={17} className="fill-white" />
-                {post.likes}
+                {post.likesCount}
               </span>
               <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
                 <MessageCircle size={17} className="fill-white" />
-                {post.comments}
+                {post.commentsCount}
               </span>
             </div>
           </article>
         </motion.li>
-      ))}
+        );
+      })}
     </motion.ul>
   );
 }

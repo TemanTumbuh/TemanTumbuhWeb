@@ -68,3 +68,32 @@ export function clearSession(): void {
   setRefreshToken(null);
   setAuthCookie(false);
 }
+
+// ---- Sesi diputus server ----
+// Refresh token ditolak padahal user sedang login: token kedaluwarsa, atau
+// (sejak backend 541e516, 1 perangkat per akun) akun dipakai login di
+// perangkat lain. Ditandai supaya halaman login bisa menjelaskan alasannya.
+const SESSION_ENDED_KEY = "tt.sessionEnded";
+export const SESSION_ENDED_EVENT = "tt:session-ended";
+
+export function markSessionEnded(): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SESSION_ENDED_KEY, "1");
+  } catch {
+    /* storage penuh/diblokir: lewati pesannya saja */
+  }
+  window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+}
+
+/** Baca lalu hapus tanda sesi berakhir (sekali tampil). */
+export function consumeSessionEnded(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const ended = sessionStorage.getItem(SESSION_ENDED_KEY) === "1";
+    sessionStorage.removeItem(SESSION_ENDED_KEY);
+    return ended;
+  } catch {
+    return false;
+  }
+}

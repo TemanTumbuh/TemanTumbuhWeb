@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import React, { useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import type { User } from "@/types/feed.types";
 import type { UserDto } from "@/lib/normalize/user";
@@ -12,12 +12,21 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import { ApiError } from "@/lib/http";
 import { friendlyError } from "@/lib/http/friendlyError";
-import { PROFILE_RULES, updateProfile, type UpdateProfileInput } from "@/services/userService";
+import {
+  AVATAR_RULES,
+  PROFILE_RULES,
+  updateProfile,
+  uploadAvatar,
+  removeAvatar,
+  type UpdateProfileInput,
+} from "@/services/userService";
 
 interface EditProfileDialogProps {
   user: User;
   /** Dipanggil dengan data user terbaru dari server setelah berhasil disimpan. */
   onSaved: (dto: UserDto) => void;
+  /** Foto profil berhasil diganti; dialog tetap terbuka. */
+  onAvatarSaved?: (dto: UserDto) => void;
   onClose: () => void;
 }
 
@@ -47,9 +56,67 @@ function toFieldErrors(err: unknown): FieldErrors {
  * isi form otomatis segar dari `user` lewat initializer useState setiap kali
  * dibuka — tidak perlu menyinkronkan state di dalam useEffect.
  */
-export default function EditProfileDialog({ user, onSaved, onClose }: EditProfileDialogProps) {
+export default function EditProfileDialog({
+  user,
+  onSaved,
+  onAvatarSaved,
+  onClose,
+}: EditProfileDialogProps) {
   const [username, setUsername] = useState(user.username ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const qc = useQueryClient();
+
+  const avatar = useMutation({
+    mutationFn: (file: File) => uploadAvatar(user.id, file),
+    onSuccess: (dto) => {
+      setAvatarError(null);
+      onAvatarSaved?.(dto);
+      // Avatar penulis di feed & riwayat profil ikut berganti.
+      qc.invalidateQueries({ queryKey: ["posts", "feed"] });
+    },
+    onError: (err) => {
+      setAvatarError(
+        err instanceof ApiError && err.status === 404
+          ? "Upload foto belum tersedia di server."
+          : friendlyError(err, "Foto gagal diunggah."),
+      );
+    },
+  });
+
+  const removePhoto = useMutation({
+    mutationFn: () => removeAvatar(user.id),
+    onSuccess: (dto) => {
+      setAvatarError(null);
+      onAvatarSaved?.(dto);
+      qc.invalidateQueries({ queryKey: ["posts", "feed"] });
+    },
+    onError: (err) => {
+      setAvatarError(
+        err instanceof ApiError && err.status === 404
+          ? "Hapus foto belum tersedia di server."
+          : friendlyError(err, "Foto gagal dihapus."),
+      );
+    },
+  });
+  const avatarBusy = avatar.isPending || removePhoto.isPending;
+
+  const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // pilih file yang sama lagi tetap memicu change
+    if (!file) return;
+    if (!(AVATAR_RULES.mimeTypes as readonly string[]).includes(file.type)) {
+      setAvatarError("Format tidak didukung. Gunakan JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > AVATAR_RULES.maxBytes) {
+      setAvatarError("Ukuran foto maksimal 2 MB.");
+      return;
+    }
+    setAvatarError(null);
+    avatar.mutate(file);
+  };
 
   const save = useMutation({
     mutationFn: (input: UpdateProfileInput) => updateProfile(user.id, input),
@@ -86,11 +153,11 @@ export default function EditProfileDialog({ user, onSaved, onClose }: EditProfil
     <Dialog
       open
       onClose={onClose}
-      dismissible={!save.isPending}
+      dismissible={!save.isPending && !avatarBusy}
       title="Edit Profil"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending || avatarBusy}>
             Batal
           </Button>
           <Button
@@ -105,22 +172,48 @@ export default function EditProfileDialog({ user, onSaved, onClose }: EditProfil
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit} className="grid gap-4" noValidate>
-        {/* Foto profil — upload dari perangkat menunggu endpoint backend (gap N13). */}
+        {/* Foto profil — langsung diunggah saat file dipilih (N13). */}
         <div className="flex items-center gap-4">
           <UserAvatar src={user.avatar} name={user.name} size={64} />
           <div className="min-w-0">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={AVATAR_RULES.mimeTypes.join(",")}
+              className="hidden"
+              onChange={handleAvatarPick}
+            />
             <Button
               type="button"
               variant="secondary"
               size="sm"
               icon={<Camera size={15} />}
-              disabled
+              loading={avatar.isPending}
+              disabled={save.isPending || removePhoto.isPending}
+              onClick={() => fileInputRef.current?.click()}
               aria-describedby="avatar-upload-note"
             >
               Ganti Foto
             </Button>
-            <p id="avatar-upload-note" className="mt-1.5 text-xs text-sage-500">
-              Upload foto dari perangkat segera hadir.
+            {user.avatar && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                loading={removePhoto.isPending}
+                disabled={save.isPending || avatar.isPending}
+                onClick={() => removePhoto.mutate()}
+              >
+                Hapus Foto
+              </Button>
+            )}
+            <p
+              id="avatar-upload-note"
+              role={avatarError ? "alert" : undefined}
+              className={`mt-1.5 text-xs ${avatarError ? "text-red-600" : "text-sage-500"}`}
+            >
+              {avatarError ?? "JPG, PNG, atau WebP. Maksimal 2 MB."}
             </p>
           </div>
         </div>

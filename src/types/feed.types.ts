@@ -8,8 +8,14 @@ export interface User {
   username?: string;
 
   role: "user" | "admin";
-  /** Id role dari backend. Belum dipakai FE sampai backend mengirim nama role (gap N2). */
+  /** Id role dari backend. */
   roleId?: number | null;
+  /**
+   * Permission dari backend (`/auth/me`, login). `undefined` bila backend tidak
+   * mengirimnya (server lama) — pemeriksaan izin lalu jatuh ke `role`.
+   */
+  permissions?: string[];
+  isSuperadmin?: boolean;
   /** ISO 8601 — kapan akun dibuat. */
   createdAt?: string;
 }

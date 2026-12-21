@@ -7,7 +7,11 @@ import type { Category } from "@/types/post.types";
 import { FEED_CONFIG } from "@/config/feedConfig";
 import UserAvatar from "@/components/UserAvatar";
 import Button, { ButtonLink } from "@/components/ui/Button";
-import { POST_IMAGE_RULES, type CreatePostInput } from "@/services/postService";
+import {
+  POST_IMAGE_RULES,
+  validatePostImages,
+  type CreatePostInput,
+} from "@/services/postService";
 import { ApiError } from "@/lib/http";
 import { useCreatePost } from "@/hooks/usePostActions";
 import { friendlyError } from "@/lib/http/friendlyError";
@@ -26,27 +30,6 @@ interface Attachment {
 }
 
 const MAX_MB = POST_IMAGE_RULES.maxBytes / (1024 * 1024);
-
-/** Cek file di sisi FE dengan aturan yang sama seperti backend. */
-function validateFiles(current: number, files: File[]): { ok: File[]; error: string | null } {
-  const room = POST_IMAGE_RULES.maxFiles - current;
-  if (room <= 0) return { ok: [], error: `Maksimal ${POST_IMAGE_RULES.maxFiles} gambar.` };
-
-  const ok: File[] = [];
-  let error: string | null = null;
-  for (const file of files) {
-    if (!(POST_IMAGE_RULES.mimeTypes as readonly string[]).includes(file.type)) {
-      error = "Format gambar harus JPG, PNG, GIF, atau WebP.";
-    } else if (file.size > POST_IMAGE_RULES.maxBytes) {
-      error = `Ukuran gambar maksimal ${MAX_MB} MB.`;
-    } else if (ok.length >= room) {
-      error = `Maksimal ${POST_IMAGE_RULES.maxFiles} gambar.`;
-    } else {
-      ok.push(file);
-    }
-  }
-  return { ok, error };
-}
 
 /**
  * Backend menyimpan post dulu, baru memproses gambar — dan tidak membatalkan
@@ -100,7 +83,7 @@ export default function PostInput({
   const canSubmit = (content.trim() !== "" || attachments.length > 0) && !createPost.isPending;
 
   const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { ok, error } = validateFiles(attachments.length, Array.from(e.target.files ?? []));
+    const { ok, error } = validatePostImages(attachments.length, Array.from(e.target.files ?? []));
     setFileError(error);
     setAttachments((prev) => [
       ...prev,
