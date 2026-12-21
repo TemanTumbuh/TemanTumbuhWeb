@@ -4,6 +4,7 @@ import type {
   LikeState,
   Post,
   PostComment,
+  PostMedia,
   PostPage,
 } from "@/types/post.types";
 
@@ -92,22 +93,103 @@ export async function createPost({
   return unwrapData<Post>(body);
 }
 
+/**
+ * Cek file baru di sisi FE dengan aturan yang sama seperti backend.
+ * `current` = jumlah gambar yang sudah ada/terlampir.
+ */
+export function validatePostImages(
+  current: number,
+  files: File[],
+): { ok: File[]; error: string | null } {
+  const maxMb = POST_IMAGE_RULES.maxBytes / (1024 * 1024);
+  const room = POST_IMAGE_RULES.maxFiles - current;
+  if (room <= 0) return { ok: [], error: `Maksimal ${POST_IMAGE_RULES.maxFiles} gambar.` };
+
+  const ok: File[] = [];
+  let error: string | null = null;
+  for (const file of files) {
+    if (!(POST_IMAGE_RULES.mimeTypes as readonly string[]).includes(file.type)) {
+      error = "Format gambar harus JPG, PNG, GIF, atau WebP.";
+    } else if (file.size > POST_IMAGE_RULES.maxBytes) {
+      error = `Ukuran gambar maksimal ${maxMb} MB.`;
+    } else if (ok.length >= room) {
+      error = `Maksimal ${POST_IMAGE_RULES.maxFiles} gambar.`;
+    } else {
+      ok.push(file);
+    }
+  }
+  return { ok, error };
+}
+
 export interface UpdatePostInput {
   content?: string;
   /** `null` = lepaskan kategori. */
   categoryId?: string | null;
+  /** Id gambar lama yang dibuang. */
+  removeMediaIds?: string[];
+  /** Gambar baru, ditambahkan setelah gambar yang tersisa. */
+  images?: File[];
+}
+
+/** Server lama mengabaikan perubahan gambar tanpa error; ditandai supaya UI jujur. */
+export class MediaEditUnsupportedError extends Error {
+  constructor() {
+    super("Teks tersimpan, tapi server belum mendukung ubah gambar. Coba lagi nanti.");
+    this.name = "MediaEditUnsupportedError";
+  }
 }
 
 /**
- * `PATCH /api/v1/posts/:id` — hanya pemilik post. Isi tidak boleh kosong
- * bila post tidak punya gambar. Balikan post terbaru.
+ * `PATCH /api/v1/posts/:id` — hanya pemilik post. Teks, kategori, dan gambar
+ * dalam satu request (G8). Ada gambar baru → multipart, selain itu JSON.
+ * Post akhir harus punya teks atau minimal satu gambar. Balikan post terbaru.
  */
-export async function updatePost(postId: string, input: UpdatePostInput): Promise<Post> {
-  const body: Record<string, unknown> = {};
-  if (input.content !== undefined) body.content = input.content;
+export async function updatePost(
+  postId: string,
+  input: UpdatePostInput,
+  currentMedia: PostMedia[] = [],
+): Promise<Post> {
+  const removeIds = input.removeMediaIds ?? [];
+  const images = input.images ?? [];
   // Backend menerima string kosong sebagai "tanpa kategori".
-  if (input.categoryId !== undefined) body.categoryId = input.categoryId ?? "";
-  return unwrapData<Post>(await http.patch(`/api/v1/posts/${postId}`, body, { auth: true }));
+  const categoryId = input.categoryId === undefined ? undefined : (input.categoryId ?? "");
+
+  let payload: FormData | Record<string, unknown>;
+  if (images.length > 0) {
+    const form = new FormData();
+    if (input.content !== undefined) form.append("content", input.content);
+    if (categoryId !== undefined) form.append("categoryId", categoryId);
+    for (const id of removeIds) form.append("removeMediaIds", id);
+    for (const file of images) form.append("images", file);
+    payload = form;
+  } else {
+    payload = {
+      ...(input.content !== undefined && { content: input.content }),
+      ...(categoryId !== undefined && { categoryId }),
+      ...(removeIds.length > 0 && { removeMediaIds: removeIds }),
+    };
+  }
+
+  const updated = unwrapData<Post>(
+    await http.patch(`/api/v1/posts/${postId}`, payload, { auth: true }),
+  );
+
+  // Server lama (sebelum 541e516) membuang field gambar diam-diam.
+  if (removeIds.length > 0 || images.length > 0) {
+    const ids = new Set((updated.media ?? []).map((m) => m.id));
+    const expected = currentMedia.length - removeIds.length + images.length;
+    if (removeIds.some((id) => ids.has(id)) || ids.size !== expected) {
+      throw new MediaEditUnsupportedError();
+    }
+  }
+  return updated;
+}
+
+/**
+ * `GET /api/v1/posts/:id` — publik; dengan Bearer ikut membawa `likedByMe`.
+ */
+export async function getPost(postId: string, signal?: AbortSignal): Promise<Post> {
+  return unwrapData<Post>(await http.get(`/api/v1/posts/${postId}`, { auth: true, signal }));
 }
 
 /** `DELETE /api/v1/posts/:id` — pemilik, atau pemegang `posts:delete:any`. */

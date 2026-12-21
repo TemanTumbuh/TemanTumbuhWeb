@@ -14,12 +14,15 @@ import {
   deleteComment,
   deletePost,
   getLikeStatus,
+  getPost,
   listComments,
   toggleLike,
   updatePost,
+  MediaEditUnsupportedError,
   type CreatePostInput,
   type UpdatePostInput,
 } from "@/services/postService";
+import { ApiError } from "@/lib/http";
 import type {
   CommentPage,
   LikeState,
@@ -76,18 +79,55 @@ export function useCreatePost() {
 export function useUpdatePost(post: Post) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: UpdatePostInput) => updatePost(post.id, input),
+    mutationFn: (input: UpdatePostInput) => updatePost(post.id, input, post.media),
     onSuccess: (updated, input) => {
       // Hitungan like/komentar dari cache lebih baru dari respons PATCH.
       patchPostInFeeds(qc, post.id, (p) => ({
         ...p,
         content: updated.content,
         category: updated.category,
+        media: updated.media ?? p.media,
         updatedAt: updated.updatedAt,
       }));
       // Pindah kategori: feed yang difilter per kategori perlu dimuat ulang.
       if (input.categoryId !== undefined) {
         qc.invalidateQueries({ queryKey: ALL_FEEDS });
+      }
+    },
+    // Server lama: teks sudah tersimpan walau gambar diabaikan → muat ulang.
+    onError: (err) => {
+      if (err instanceof MediaEditUnsupportedError) {
+        qc.invalidateQueries({ queryKey: ALL_FEEDS });
+      }
+    },
+  });
+}
+
+/**
+ * Ambil versi terbaru satu post (`GET /posts/:id`) saat dibuka di pop-up,
+ * lalu salin ke cache feed supaya kartu di list ikut segar. Post yang sudah
+ * dihapus (404) dibuang dari cache.
+ */
+export function useSyncPost(postId: string | null) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["posts", "detail", postId],
+    enabled: !!postId,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      try {
+        const fresh = await getPost(postId!, signal);
+        patchPostInFeeds(qc, postId!, (p) => ({
+          ...p,
+          ...fresh,
+          likedByMe: fresh.likedByMe ?? p.likedByMe,
+        }));
+        return fresh;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          patchPostInFeeds(qc, postId!, () => null);
+        }
+        throw err;
       }
     },
   });
