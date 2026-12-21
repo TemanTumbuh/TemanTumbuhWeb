@@ -29,6 +29,8 @@ interface ProfilePostGridProps {
   posts: Post[];
   /** Teks kosong berbeda untuk profil sendiri dan profil orang lain. */
   isOwn?: boolean;
+  /** Klik kotak postingan → buka pop-up detail. */
+  onOpen?: (post: Post) => void;
 }
 
 /** Gambar pertama yang boleh dirender next/image, bila ada. */
@@ -39,7 +41,7 @@ function coverImage(post: Post): string | null {
   return image?.mediaUrl ?? null;
 }
 
-export default function ProfilePostGrid({ posts, isOwn = true }: ProfilePostGridProps) {
+export default function ProfilePostGrid({ posts, isOwn = true, onOpen }: ProfilePostGridProps) {
   if (posts.length === 0) {
     return (
       <EmptyState
@@ -71,6 +73,14 @@ export default function ProfilePostGrid({ posts, isOwn = true }: ProfilePostGrid
         return (
         <motion.li key={post.id} variants={tile}>
           <article className="group border-sage-100 bg-sage-50 relative aspect-square overflow-hidden rounded-2xl border">
+            {onOpen && (
+              <button
+                type="button"
+                onClick={() => onOpen(post)}
+                className="focus-visible:ring-brand-500 absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                aria-label={text ? `Buka postingan: ${text.slice(0, 60)}` : "Buka postingan"}
+              />
+            )}
             {image ? (
               <Image
                 src={image}
