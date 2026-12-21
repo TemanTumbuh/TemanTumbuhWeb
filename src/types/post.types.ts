@@ -30,6 +30,11 @@ export interface Post {
   isPinned: boolean;
   /** ISO 8601, mis. "2026-07-16T13:48:22.043081+00:00". */
   createdAt: string;
+  /**
+   * Kapan isi/kategori terakhir diubah (N18). Null bila belum pernah diedit;
+   * tidak ada sama sekali di server lama.
+   */
+  updatedAt?: string | null;
   category: PostCategory | null;
   /** Null bila akun pembuatnya sudah tidak ada. */
   author: PostAuthor | null;
@@ -37,8 +42,8 @@ export interface Post {
   likesCount: number;
   commentsCount: number;
   /**
-   * Belum dikirim backend (gap G9). Opsional supaya tipe ini tetap benar
-   * setelah backend menambahkannya.
+   * Status like milik user yang login (G9); false untuk anonim. Tidak ada di
+   * server lama — FE lalu memakai `GET /:id/like/status`.
    */
   likedByMe?: boolean;
 }
@@ -48,6 +53,11 @@ export interface PostPage {
   posts: Post[];
   /** Id post terakhir di halaman ini; null bila sudah halaman terakhir. */
   nextCursor: string | null;
+  /**
+   * true bila diminta per user (`userId`) tapi server mengabaikan filternya
+   * (server lama, sebelum N7). FE lalu menampilkan "segera hadir".
+   */
+  userFilterUnsupported?: boolean;
 }
 
 export interface Category {
@@ -68,8 +78,13 @@ export interface PostComment {
   id: string;
   content: string;
   createdAt: string;
-  /** Disiapkan backend untuk balasan; belum dipakai. */
+  /** Id komentar yang dibalas; null untuk komentar tingkat atas (N17). */
   parentId: string | null;
+  /**
+   * Jumlah balasan (hanya komentar tingkat atas). Tidak ada di server lama —
+   * dipakai FE sebagai tanda backend sudah mendukung balasan.
+   */
+  repliesCount?: number;
   /** Null bila akun penulisnya sudah tidak ada. */
   author: PostAuthor | null;
 }

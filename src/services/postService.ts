@@ -16,38 +16,55 @@ export interface ListPostsParams {
   cursor?: string;
   /** UUID kategori; kosong = semua kategori. */
   categoryId?: string | null;
+  /** Hanya post milik user ini (riwayat postingan profil, N7). */
+  userId?: string;
   signal?: AbortSignal;
 }
 
-/** `GET /api/v1/posts` — publik, terbaru lebih dulu. */
+/**
+ * `GET /api/v1/posts` — publik, terbaru lebih dulu. Token ikut dikirim bila ada,
+ * supaya tiap post membawa `likedByMe` (G9); tanpa login tetap jalan.
+ */
 export async function listPosts({
   limit,
   cursor,
   categoryId,
+  userId,
   signal,
 }: ListPostsParams = {}): Promise<PostPage> {
   const body = await http.get("/api/v1/posts", {
-    query: { limit, cursor, categoryId },
+    query: { limit, cursor, categoryId, userId },
+    auth: true,
     signal,
   });
   const page = unwrapData<PostPage>(body);
 
   // Jaga-jaga bila bentuk response berubah: jangan biarkan UI crash karena
   // `posts` undefined.
-  return {
-    posts: page?.posts ?? [],
-    nextCursor: page?.nextCursor ?? null,
-  };
+  const posts = page?.posts ?? [];
+  const nextCursor = page?.nextCursor ?? null;
+
+  // Server lama mengabaikan `userId` dan mengembalikan semua post. Jangan
+  // tampilkan post orang lain di riwayat profil.
+  if (userId) {
+    const own = posts.filter((post) => post.author?.id === userId);
+    if (own.length !== posts.length) {
+      return { posts: [], nextCursor: null, userFilterUnsupported: true };
+    }
+    return { posts: own, nextCursor };
+  }
+
+  return { posts, nextCursor };
 }
 
 // ============================================
 // Tulis: post, like, komentar (butuh login)
 // ============================================
 
-/** Aturan upload dari `middlewares/upload.js` backend. */
+/** Aturan upload dari `middlewares/upload.js` backend (2 MB per file sejak `d032719`). */
 export const POST_IMAGE_RULES = {
   maxFiles: 3,
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: 2 * 1024 * 1024,
   mimeTypes: ["image/jpeg", "image/png", "image/gif", "image/webp"],
 } as const;
 
@@ -59,7 +76,7 @@ export interface CreatePostInput {
 
 /**
  * `POST /api/v1/posts` — multipart. Minimal salah satu: `content` atau `images`.
- * Backend mengonversi gambar ke WebP lalu mengunggahnya ke R2.
+ * Backend mengonversi gambar ke WebP lalu mengunggahnya ke Supabase Storage.
  */
 export async function createPost({
   content,
@@ -107,8 +124,8 @@ export async function toggleLike(postId: string): Promise<LikeState> {
 }
 
 /**
- * `GET /api/v1/posts/:id/like/status`. Dipanggil per post karena list belum
- * membawa `likedByMe` (gap G9).
+ * `GET /api/v1/posts/:id/like/status`. Hanya dipakai bila list tidak membawa
+ * `likedByMe` (server lama, gap G9).
  */
 export async function getLikeStatus(
   postId: string,
@@ -121,13 +138,21 @@ export async function getLikeStatus(
   return unwrapData<LikeState>(body);
 }
 
-/** `GET /api/v1/posts/:id/comments` — publik, terbaru lebih dulu. */
+/**
+ * `GET /api/v1/posts/:id/comments` — publik, terbaru lebih dulu. Tanpa
+ * `parentId`: komentar tingkat atas; dengan `parentId`: balasannya (N17).
+ */
 export async function listComments(
   postId: string,
-  { cursor, limit, signal }: { cursor?: string; limit?: number; signal?: AbortSignal } = {},
+  {
+    cursor,
+    limit,
+    parentId,
+    signal,
+  }: { cursor?: string; limit?: number; parentId?: string; signal?: AbortSignal } = {},
 ): Promise<CommentPage> {
   const body = await http.get(`/api/v1/posts/${postId}/comments`, {
-    query: { cursor, limit },
+    query: { cursor, limit, parentId },
     signal,
   });
   const page = unwrapData<CommentPage>(body);
@@ -140,14 +165,18 @@ export async function listComments(
 /** Batas panjang komentar dari `createCommentSchema` backend. */
 export const MAX_COMMENT_LENGTH = 1000;
 
-/** `POST /api/v1/posts/:id/comments`. */
+/**
+ * `POST /api/v1/posts/:id/comments`. `parentId` = membalas komentar tingkat
+ * atas di post yang sama (satu tingkat saja, N17).
+ */
 export async function createComment(
   postId: string,
   content: string,
+  parentId?: string,
 ): Promise<{ comment: PostComment; commentsCount: number }> {
   const body = await http.post(
     `/api/v1/posts/${postId}/comments`,
-    { content },
+    parentId ? { content, parentId } : { content },
     { auth: true },
   );
   return unwrapData(body);
