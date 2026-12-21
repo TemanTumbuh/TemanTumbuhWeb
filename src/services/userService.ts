@@ -23,6 +23,23 @@ export async function updateProfile(
   return unwrapData<UserDto>(body);
 }
 
+/** Aturan `uploadAvatar` backend: 1 file, jpg/png/webp, maks 2 MB. */
+export const AVATAR_RULES = {
+  maxBytes: 2 * 1024 * 1024,
+  mimeTypes: ["image/jpeg", "image/png", "image/webp"],
+} as const;
+
+/**
+ * `POST /api/users/:id/avatar` — multipart, field `avatar` (N13). Backend
+ * memotong jadi persegi 512×512 WebP lalu membalas user terbaru.
+ */
+export async function uploadAvatar(userId: string, file: File): Promise<UserDto> {
+  const form = new FormData();
+  form.append("avatar", file);
+  const body = await http.post(`/api/users/${userId}/avatar`, form, { auth: true });
+  return unwrapData<UserDto>(body);
+}
+
 export interface UserStats {
   userId: string;
   postsCount: number;

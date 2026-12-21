@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Sprout, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getUser } from "@/services/adminUserService";
 import { getUserStats } from "@/services/userService";
@@ -14,6 +14,7 @@ import { friendlyError } from "@/lib/http/friendlyError";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
 import ProfileHeader from "./ProfileHeader";
+import UserPostHistory from "./UserPostHistory";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -89,12 +90,7 @@ export default function PublicProfile({ userId }: { userId: string }) {
             stats={statsQuery.data ? { posts: statsQuery.data.postsCount } : null}
           />
           <div className="mt-12 border-t border-sage-100 pt-6">
-            {/* Riwayat postingan menunggu filter per user di backend (gap N7). */}
-            <EmptyState
-              icon={<Sprout size={26} />}
-              title="Riwayat postingan segera hadir"
-              description="Untuk sementara, postingan anggota ini bisa dilihat di Feed."
-            />
+            <UserPostHistory userId={userId} isOwn={false} />
           </div>
         </>
       )}
