@@ -16,6 +16,7 @@ import {
   clearSession,
   getRefreshToken,
   REFRESH_TOKEN_KEY,
+  SESSION_ENDED_EVENT,
   setAccessToken,
   setSession,
 } from "@/lib/auth/tokenStore";
@@ -84,6 +85,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  // Refresh ditolak server di tab ini (mis. login di perangkat lain) → keluar.
+  useEffect(() => {
+    const handleEnded = () => setCurrentUser(null);
+    window.addEventListener(SESSION_ENDED_EVENT, handleEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, handleEnded);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
