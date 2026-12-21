@@ -85,7 +85,12 @@ export default function AgendaContent() {
             className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
           >
             {agendas.map((agenda) => (
-              <AgendaCard key={agenda.id} agenda={agenda} variants={fadeInUp} />
+              <AgendaCard
+                key={agenda.id}
+                agenda={agenda}
+                variants={fadeInUp}
+                actionHref={isLoggedIn ? agenda.joinUrl : undefined}
+              />
             ))}
           </motion.div>
         )}

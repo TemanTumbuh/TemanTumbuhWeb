@@ -20,13 +20,28 @@ import { AGENDA_DAYS, type Agenda, type AgendaInput } from "@/types/agenda.types
 
 const adminAgendasKey = [...agendasKey, "admin"] as const;
 
-/** Baris yang sedang diedit. `id` kosong = belum tersimpan di server. */
-interface Row extends AgendaInput {
+/**
+ * Baris yang sedang diedit. `id` kosong = belum tersimpan di server.
+ * Field opsional disimpan sebagai string ("" = tidak diisi) supaya mudah diikat ke input.
+ */
+interface Row extends Omit<AgendaInput, "endTime" | "description" | "joinUrl"> {
   key: string;
   id?: string;
+  endTime: string;
+  description: string;
+  joinUrl: string;
 }
 
-const FIELDS: (keyof AgendaInput)[] = ["title", "day", "time", "location", "status"];
+const FIELDS: (keyof AgendaInput)[] = [
+  "title",
+  "day",
+  "time",
+  "endTime",
+  "location",
+  "description",
+  "joinUrl",
+  "status",
+];
 
 const toRow = (a: Agenda): Row => ({
   key: a.id,
@@ -34,7 +49,10 @@ const toRow = (a: Agenda): Row => ({
   title: a.title,
   day: a.day,
   time: a.time,
+  endTime: a.endTime ?? "",
   location: a.location,
+  description: a.description ?? "",
+  joinUrl: a.joinUrl ?? "",
   status: a.status,
 });
 
@@ -42,11 +60,14 @@ const toInput = (r: Row): AgendaInput => ({
   title: r.title.trim(),
   day: r.day,
   time: r.time,
+  endTime: r.endTime || null,
   location: r.location.trim(),
+  description: r.description.trim() || null,
+  joinUrl: r.joinUrl.trim() || null,
   status: r.status,
 });
 
-type RowErrors = Partial<Record<"title" | "time" | "location", string>>;
+type RowErrors = Partial<Record<"title" | "time" | "endTime" | "location" | "joinUrl", string>>;
 
 function validate(r: Row): RowErrors {
   const e: RowErrors = {};
@@ -54,6 +75,13 @@ function validate(r: Row): RowErrors {
     e.title = `Judul minimal ${AGENDA_RULES.titleMin} karakter.`;
   }
   if (!AGENDA_RULES.timePattern.test(r.time)) e.time = "Isi jam mulai.";
+  if (r.endTime && AGENDA_RULES.timePattern.test(r.time) && r.endTime <= r.time) {
+    e.endTime = "Jam selesai harus setelah jam mulai.";
+  }
+  const joinUrl = r.joinUrl.trim();
+  if (joinUrl && !/^https?:\/\/\S+\.\S+/i.test(joinUrl)) {
+    e.joinUrl = "Link harus diawali http:// atau https://.";
+  }
   if (r.location.trim().length < AGENDA_RULES.locationMin) {
     e.location = `Lokasi minimal ${AGENDA_RULES.locationMin} karakter.`;
   }
@@ -211,7 +239,10 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
         title: "",
         day: "senin",
         time: "",
+        endTime: "",
         location: "",
+        description: "",
+        joinUrl: "",
         status: "draft",
       },
     ]);
@@ -222,7 +253,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
     setRows(rows.filter((r) => r.key !== key));
   };
 
-  const updateRow = <K extends keyof AgendaInput>(
+  const updateRow = <K extends keyof Row>(
     key: string,
     field: K,
     value: Row[K],
@@ -375,6 +406,25 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                 </div>
                 <div>
                   <label
+                    htmlFor={id("endTime")}
+                    className="text-muted mb-1 block text-xs font-semibold"
+                  >
+                    End Time (WIB, optional)
+                  </label>
+                  <input
+                    id={id("endTime")}
+                    type="time"
+                    value={event.endTime}
+                    onChange={(e) => updateRow(event.key, "endTime", e.target.value)}
+                    aria-invalid={!!errors.endTime}
+                    className={inputClass(!!errors.endTime)}
+                  />
+                  {errors.endTime && (
+                    <p className="mt-1 text-xs text-red-600">{errors.endTime}</p>
+                  )}
+                </div>
+                <div>
+                  <label
                     htmlFor={id("location")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
@@ -397,6 +447,27 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                 </div>
                 <div>
                   <label
+                    htmlFor={id("joinUrl")}
+                    className="text-muted mb-1 block text-xs font-semibold"
+                  >
+                    Join Link (optional)
+                  </label>
+                  <input
+                    id={id("joinUrl")}
+                    type="url"
+                    value={event.joinUrl}
+                    maxLength={AGENDA_RULES.joinUrlMax}
+                    onChange={(e) => updateRow(event.key, "joinUrl", e.target.value)}
+                    placeholder="https://discord.gg/…"
+                    aria-invalid={!!errors.joinUrl}
+                    className={inputClass(!!errors.joinUrl)}
+                  />
+                  {errors.joinUrl && (
+                    <p className="mt-1 text-xs text-red-600">{errors.joinUrl}</p>
+                  )}
+                </div>
+                <div>
+                  <label
                     htmlFor={id("status")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
@@ -413,6 +484,22 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
                   </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label
+                    htmlFor={id("description")}
+                    className="text-muted mb-1 block text-xs font-semibold"
+                  >
+                    Description (optional)
+                  </label>
+                  <textarea
+                    id={id("description")}
+                    rows={3}
+                    value={event.description}
+                    maxLength={AGENDA_RULES.descriptionMax}
+                    onChange={(e) => updateRow(event.key, "description", e.target.value)}
+                    className={`${inputClass()} resize-y`}
+                  />
                 </div>
               </div>
             </div>

@@ -113,7 +113,14 @@ export default function AgendaCard({
         </div>
       </div>
       {actionHref && (
-        <Link href={actionHref} className="w-full relative z-10 block">
+        <Link
+          href={actionHref}
+          className="w-full relative z-10 block"
+          // Link gabung (Discord, Meet, dll.) dibuka di tab baru.
+          {...(/^https?:\/\//i.test(actionHref)
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+        >
           <motion.button
             whileTap={{ scale: 0.95 }}
             className={`w-full ${tone.button} py-3.5 rounded-full font-bold text-[14px] shadow-sm transition`}

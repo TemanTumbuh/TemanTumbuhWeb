@@ -7,6 +7,8 @@ export const AGENDA_RULES = {
   titleMax: 200,
   locationMin: 2,
   locationMax: 200,
+  descriptionMax: 1000,
+  joinUrlMax: 500,
   timePattern: /^([01]\d|2[0-3]):[0-5]\d$/,
 } as const;
 

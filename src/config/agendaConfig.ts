@@ -16,7 +16,7 @@ export interface CommunityAgenda {
   /** Singkatan 3 huruf untuk tampilan ringkas (sidebar feed). */
   dayShort: string;
   title: string;
-  /** Backend belum punya deskripsi (N11); kosong = paragraf tidak tampil. */
+  /** Kosong = paragraf tidak tampil. */
   description?: string;
   time: string;
   place: string;
@@ -25,6 +25,8 @@ export interface CommunityAgenda {
   popular?: boolean;
   /** Teks tombol di kartu. */
   actionLabel: string;
+  /** Link gabung sesi (mis. Discord). Tanpa link, tombol tidak ditampilkan. */
+  joinUrl?: string;
 }
 
 export const AGENDA_DAY_LABEL: Record<AgendaDay, string> = {
@@ -44,6 +46,13 @@ export function formatAgendaTime(time: string) {
   return `${time.replace(":", ".")} WIB`;
 }
 
+/** "20:00"–"22:00" → "20.00–22.00 WIB"; tanpa jam selesai → "20.00 WIB". */
+export function formatAgendaRange(time: string, endTime?: string | null) {
+  return endTime
+    ? `${time.replace(":", ".")}–${endTime.replace(":", ".")} WIB`
+    : formatAgendaTime(time);
+}
+
 /** Agenda API → bentuk tampilan. Gaya kartu bergiliran sesuai urutan. */
 export function toCommunityAgenda(agenda: Agenda, index: number): CommunityAgenda {
   const day = AGENDA_DAY_LABEL[agenda.day] ?? agenda.day;
@@ -52,7 +61,9 @@ export function toCommunityAgenda(agenda: Agenda, index: number): CommunityAgend
     day,
     dayShort: day.slice(0, 3).toUpperCase(),
     title: agenda.title,
-    time: formatAgendaTime(agenda.time),
+    description: agenda.description ?? undefined,
+    joinUrl: agenda.joinUrl ?? undefined,
+    time: formatAgendaRange(agenda.time, agenda.endTime),
     place: agenda.location,
     tone: TONES[index % TONES.length],
     actionLabel: "Join Sesi",
