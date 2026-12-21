@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { ChevronDown, ArrowRight } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
-import { PUBLIC_FAQ } from "@/config/faqConfig";
+import { useQuery } from "@tanstack/react-query";
+import { PUBLIC_FAQ, type FaqItem } from "@/config/faqConfig";
+import { listFaqs } from "@/services/faqService";
 
 const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 40 },
@@ -27,6 +29,19 @@ const staggerContainer: Variants = {
  * warna Tailwind yang dipasang langsung di <a>.
  */
 export default function FaqSection() {
+  // FAQ dari admin (N9). Bila gagal (server lama membatasi untuk admin) atau
+  // masih kosong, tetap tampilkan FAQ statis supaya section tidak hilang.
+  const faqQuery = useQuery({
+    queryKey: ["faqs", "public"],
+    queryFn: ({ signal }) => listFaqs(signal),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const apiFaqs: FaqItem[] | null = faqQuery.data?.items.length
+    ? faqQuery.data.items.map(({ id, question, answer }) => ({ id, question, answer }))
+    : null;
+  const faqs = apiFaqs ?? PUBLIC_FAQ;
+
   return (
     <section
       id="faq"
@@ -58,7 +73,7 @@ export default function FaqSection() {
         variants={staggerContainer}
         className="max-w-3xl mx-auto flex flex-col gap-4"
       >
-        {PUBLIC_FAQ.map((faq) => (
+        {faqs.map((faq) => (
           <motion.details
             key={faq.id}
             variants={fadeInUp}

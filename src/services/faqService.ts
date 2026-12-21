@@ -10,8 +10,8 @@ export const FAQ_RULES = {
 } as const;
 
 /**
- * `GET /api/v1/faqs`. Saat ini backend membatasinya untuk admin (N9), jadi
- * butuh token.
+ * `GET /api/v1/faqs`. Publik sejak BE `d032719` (N9); token tetap dikirim bila
+ * ada karena server lama membatasinya untuk admin.
  */
 export async function listFaqs(signal?: AbortSignal): Promise<FaqList> {
   const body = (await http.get("/api/v1/faqs", { auth: true, signal })) as {
