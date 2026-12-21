@@ -17,6 +17,7 @@ import {
   PROFILE_RULES,
   updateProfile,
   uploadAvatar,
+  removeAvatar,
   type UpdateProfileInput,
 } from "@/services/userService";
 
@@ -84,6 +85,23 @@ export default function EditProfileDialog({
     },
   });
 
+  const removePhoto = useMutation({
+    mutationFn: () => removeAvatar(user.id),
+    onSuccess: (dto) => {
+      setAvatarError(null);
+      onAvatarSaved?.(dto);
+      qc.invalidateQueries({ queryKey: ["posts", "feed"] });
+    },
+    onError: (err) => {
+      setAvatarError(
+        err instanceof ApiError && err.status === 404
+          ? "Hapus foto belum tersedia di server."
+          : friendlyError(err, "Foto gagal dihapus."),
+      );
+    },
+  });
+  const avatarBusy = avatar.isPending || removePhoto.isPending;
+
   const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // pilih file yang sama lagi tetap memicu change
@@ -135,11 +153,11 @@ export default function EditProfileDialog({
     <Dialog
       open
       onClose={onClose}
-      dismissible={!save.isPending && !avatar.isPending}
+      dismissible={!save.isPending && !avatarBusy}
       title="Edit Profil"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={save.isPending || avatar.isPending}>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending || avatarBusy}>
             Batal
           </Button>
           <Button
@@ -171,12 +189,25 @@ export default function EditProfileDialog({
               size="sm"
               icon={<Camera size={15} />}
               loading={avatar.isPending}
-              disabled={save.isPending}
+              disabled={save.isPending || removePhoto.isPending}
               onClick={() => fileInputRef.current?.click()}
               aria-describedby="avatar-upload-note"
             >
               Ganti Foto
             </Button>
+            {user.avatar && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                loading={removePhoto.isPending}
+                disabled={save.isPending || avatar.isPending}
+                onClick={() => removePhoto.mutate()}
+              >
+                Hapus Foto
+              </Button>
+            )}
             <p
               id="avatar-upload-note"
               role={avatarError ? "alert" : undefined}

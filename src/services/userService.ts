@@ -40,6 +40,15 @@ export async function uploadAvatar(userId: string, file: File): Promise<UserDto>
   return unwrapData<UserDto>(body);
 }
 
+/**
+ * `DELETE /api/users/:id/avatar` — hapus foto profil (kembali ke inisial).
+ * Baru ada di backend `541e516`; server lama membalas 404.
+ */
+export async function removeAvatar(userId: string): Promise<UserDto> {
+  const body = await http.del(`/api/users/${userId}/avatar`, { auth: true });
+  return unwrapData<UserDto>(body);
+}
+
 export interface UserStats {
   userId: string;
   postsCount: number;
