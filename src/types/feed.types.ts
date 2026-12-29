@@ -1,7 +1,10 @@
 // User interface
 export interface User {
   id: string;
+  /** Nama tampilan: nama lengkap, atau username bila kosong. */
   name: string;
+  /** Nama lengkap mentah. `null` = belum diisi, `undefined` = server belum mendukung. */
+  fullName?: string | null;
   email: string;
   avatar: string;
   bio?: string;
@@ -57,6 +60,7 @@ export interface AuthContextType {
   /** Daftar lalu langsung login. Lempar `ApiError` bila gagal. */
   register: (input: {
     username: string;
+    fullName?: string;
     email: string;
     password: string;
     confirmPassword: string;
@@ -64,6 +68,9 @@ export interface AuthContextType {
 
   /** Cabut refresh token di server (best-effort) lalu hapus sesi lokal. */
   logout: () => Promise<void>;
+
+  /** User sengaja logout di tab ini (bukan sesi berakhir). Kembali `false` saat login. */
+  hasLoggedOut: boolean;
 
   /**
    * Perbarui sebagian data user di memori (dipakai Edit Profil). Belum

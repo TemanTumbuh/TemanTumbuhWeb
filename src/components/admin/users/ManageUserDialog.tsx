@@ -46,7 +46,7 @@ export default function ManageUserDialog({
         const updated = await setUserActive(user.id, active);
         // Backend mengabaikan is_active tanpa permission users:manage_status.
         if (updated.is_active !== active) {
-          throw new Error("Akunmu tidak punya izin mengubah status user.");
+          throw new Error("Akunmu tidak punya izin mengubah status anggota.");
         }
       }
     },
@@ -71,7 +71,7 @@ export default function ManageUserDialog({
       onClose={onClose}
       size="md"
       dismissible={!save.isPending}
-      title="Kelola Member"
+      title="Kelola Anggota"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={save.isPending}>

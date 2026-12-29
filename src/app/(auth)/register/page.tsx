@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const handleRegister = async (formData: FormData) => {
     await register({
       username: String(formData.get("username") ?? "").trim(),
+      fullName: String(formData.get("fullName") ?? "").trim() || undefined,
       email: String(formData.get("email") ?? "").trim(),
       password: String(formData.get("password") ?? ""),
       confirmPassword: String(formData.get("confirmPassword") ?? ""),

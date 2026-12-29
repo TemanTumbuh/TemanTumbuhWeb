@@ -103,7 +103,7 @@ export default function AdminSidebar() {
               <p className="text-xs font-bold uppercase tracking-wide text-heading">
                 Teman Tumbuh
               </p>
-              <p className="text-xs text-muted">Admin Dashboard</p>
+              <p className="text-xs text-muted">Dashboard Admin</p>
             </div>
           </div>
         </div>
@@ -118,14 +118,14 @@ export default function AdminSidebar() {
                 href={item.href}
                 onClick={closeDrawer}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center justify-between rounded-lg px-4 py-3 transition hover:translate-x-1 ${
+                className={`flex items-center justify-between rounded-xl px-4 py-3 transition hover:translate-x-1 motion-reduce:transform-none ${
                   active
-                    ? "bg-brand-50 font-semibold text-primary"
-                    : "text-sage-600 hover:bg-admin-bg"
+                    ? "bg-primary font-semibold text-white shadow-raised"
+                    : "text-sage-600 hover:bg-brand-50 hover:text-primary"
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className={active ? "text-primary" : "text-muted"}>
+                  <span className={active ? "text-white" : "text-muted"}>
                     {getIcon(item.icon)}
                   </span>
                   <span className="text-sm">{item.label}</span>

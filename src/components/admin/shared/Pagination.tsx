@@ -42,7 +42,7 @@ export default function Pagination({
   total,
   perPage,
   onPageChange,
-  label = "entries",
+  label = "data",
 }: PaginationProps) {
   const start = (page - 1) * perPage + 1;
   const end = Math.min(page * perPage, total);
@@ -55,8 +55,8 @@ export default function Pagination({
     >
       <p className="text-sm text-muted">
         {total === 0
-          ? `Showing 0 ${label}`
-          : `Showing ${start}-${end} of ${total.toLocaleString()} ${label}`}
+          ? `Belum ada ${label}`
+          : `Menampilkan ${start}–${end} dari ${total.toLocaleString("id-ID")} ${label}`}
       </p>
 
       <div className="flex items-center gap-2">
@@ -68,7 +68,7 @@ export default function Pagination({
           className="flex items-center gap-1 rounded-lg border border-admin-border px-3 py-1.5 text-sm text-sage-600 transition hover:bg-admin-bg disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ChevronLeft size={16} />
-          Previous
+          <span className="hidden sm:inline">Sebelumnya</span>
         </button>
 
         {pageWindow.map((p, i) =>
@@ -105,7 +105,7 @@ export default function Pagination({
           aria-label="Halaman berikutnya"
           className="flex items-center gap-1 rounded-lg border border-admin-border px-3 py-1.5 text-sm text-sage-600 transition hover:bg-admin-bg disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Next
+          <span className="hidden sm:inline">Berikutnya</span>
           <ChevronRight size={16} />
         </button>
       </div>

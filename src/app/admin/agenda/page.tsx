@@ -2,8 +2,11 @@
 
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, MapPin, Plus, Save, Trash2 } from "lucide-react";
+import { Calendar, MapPin, Plus } from "lucide-react";
+import Button from "@/components/ui/Button";
+import ActionButton from "@/components/admin/shared/ActionButton";
 import PageHeader from "@/components/admin/shared/PageHeader";
+import SaveButton from "@/components/admin/shared/SaveButton";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
 import SaveFooter from "@/components/admin/shared/SaveFooter";
 import { friendlyError } from "@/lib/http/friendlyError";
@@ -109,8 +112,8 @@ export default function AgendaPage() {
     return (
       <div className="space-y-8">
         <PageHeader
-          title="Upcoming Agenda"
-          subtitle="Manage weekly community sessions shown on the Jadwal Aktivitas page."
+          title="Kelola Agenda"
+          subtitle="Atur sesi mingguan yang tampil di halaman Jadwal Aktivitas."
         />
         <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">
           {friendlyError(query.error, "Agenda gagal dimuat.")}
@@ -124,7 +127,7 @@ export default function AgendaPage() {
 
 /**
  * Daftar agenda yang bisa diedit sekaligus, lalu disimpan dengan satu tombol.
- * Backend hanya punya endpoint per item, jadi "Save Changes" mengirim
+ * Backend hanya punya endpoint per item, jadi "Simpan Perubahan" mengirim
  * create/update/delete untuk tiap baris yang berubah. Bila sebagian gagal,
  * yang berhasil tetap tercatat dan sisanya bisa dicoba lagi.
  */
@@ -265,28 +268,18 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Upcoming Agenda"
-        subtitle="Manage weekly community sessions shown on the Jadwal Aktivitas page."
+        title="Kelola Agenda"
+        subtitle="Atur sesi mingguan yang tampil di halaman Jadwal Aktivitas."
         actions={
           <>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!isDirty || saving}
-              className="border-admin-border text-sage-600 hover:bg-admin-bg flex items-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
-            >
-              <Save size={16} />
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-            <button
-              type="button"
+            <SaveButton dirty={isDirty} saving={saving} onClick={handleSave} />
+            <Button
+              icon={<Plus size={16} aria-hidden="true" />}
               onClick={handleAdd}
               disabled={saving}
-              className="bg-primary hover:bg-primary-hover flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              <Plus size={16} />
-              Add Event
-            </button>
+              Tambah Agenda
+            </Button>
           </>
         }
       />
@@ -306,7 +299,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
 
       {rows.length === 0 && (
         <p className="border-admin-border text-muted rounded-3xl border border-dashed bg-white px-6 py-10 text-center text-sm">
-          Belum ada agenda. Klik &ldquo;Add Event&rdquo; untuk menambahkan.
+          Belum ada agenda. Klik &ldquo;Tambah Agenda&rdquo; untuk menambahkan.
         </p>
       )}
 
@@ -324,22 +317,22 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                   <div className="bg-brand-50 text-primary rounded-xl p-3">
                     <Calendar size={20} />
                   </div>
-                  <StatusBadge status={event.status} />
+                  <StatusBadge
+                    status={event.status}
+                    label={event.status === "published" ? "Tayang" : "Draf"}
+                  />
                   {!event.id && (
                     <span className="text-muted text-xs font-semibold">
                       Belum tersimpan
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
+                <ActionButton
+                  kind="delete"
+                  label={event.title ? `Hapus agenda ${event.title}` : "Hapus agenda"}
                   onClick={() => handleDelete(event.key)}
                   disabled={saving}
-                  aria-label={event.title ? `Hapus acara ${event.title}` : "Hapus acara"}
-                  className="text-muted rounded-lg p-2 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                >
-                  <Trash2 size={16} />
-                </button>
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -348,7 +341,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("title")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    Title
+                    Judul
                   </label>
                   <input
                     id={id("title")}
@@ -368,7 +361,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("day")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    Day
+                    Hari
                   </label>
                   <select
                     id={id("day")}
@@ -390,7 +383,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("time")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    Start Time (WIB)
+                    Jam Mulai (WIB)
                   </label>
                   <input
                     id={id("time")}
@@ -409,7 +402,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("endTime")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    End Time (WIB, optional)
+                    Jam Selesai (WIB, opsional)
                   </label>
                   <input
                     id={id("endTime")}
@@ -429,7 +422,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
                     <MapPin size={12} className="mr-1 inline" />
-                    Location
+                    Lokasi
                   </label>
                   <input
                     id={id("location")}
@@ -450,7 +443,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("joinUrl")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    Join Link (optional)
+                    Link Gabung (opsional)
                   </label>
                   <input
                     id={id("joinUrl")}
@@ -481,8 +474,8 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     }
                     className={inputClass()}
                   >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
+                    <option value="published">Tayang</option>
+                    <option value="draft">Draf</option>
                   </select>
                 </div>
                 <div className="md:col-span-2">
@@ -490,7 +483,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
                     htmlFor={id("description")}
                     className="text-muted mb-1 block text-xs font-semibold"
                   >
-                    Description (optional)
+                    Deskripsi (opsional)
                   </label>
                   <textarea
                     id={id("description")}
@@ -507,7 +500,7 @@ function AgendaEditor({ initial }: { initial: Agenda[] }) {
         })}
       </div>
 
-      <SaveFooter message="Changes are not saved until you click the 'Save Changes' button. Only published sessions appear on the public schedule." />
+      <SaveFooter message="Perubahan baru tersimpan setelah kamu klik “Simpan Perubahan”. Hanya agenda berstatus Tayang yang muncul di jadwal publik." />
     </div>
   );
 }

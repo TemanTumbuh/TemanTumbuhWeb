@@ -35,10 +35,11 @@ export default function Navbar() {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     setIsMobileMenuOpen(false);
     setUserMenuOpen(false);
-    await logout();
+    // Sesi lokal langsung dihapus; pencabutan token di server tidak perlu ditunggu.
+    void logout();
     router.push("/");
   };
 

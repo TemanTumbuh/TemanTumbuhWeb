@@ -34,7 +34,7 @@ function getPageLabel(pathname: string) {
       ? pathname === "/admin"
       : pathname.startsWith(item.href),
   );
-  return match?.label ?? "Dashboard";
+  return match?.label ?? "Beranda";
 }
 
 export default function AdminHeader() {

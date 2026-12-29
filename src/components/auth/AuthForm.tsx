@@ -29,6 +29,7 @@ function validateRegister(formData: FormData): string | null {
 // Pesan validasi backend (Zod) masih berbahasa Inggris; terjemahkan per field.
 const FIELD_ERRORS: Record<string, string> = {
   username: "Nama pengguna harus 3–50 karakter.",
+  full_name: "Nama lengkap maksimal 100 karakter.",
   email: "Format email tidak valid.",
   password: "Kata sandi harus 8–72 karakter.",
   confirmPassword: "Konfirmasi kata sandi tidak cocok.",
@@ -148,6 +149,7 @@ export default function AuthForm({ type, onSubmit }: AuthFormProps) {
             id={field.name}
             placeholder={field.placeholder}
             autoComplete={field.autoComplete}
+            maxLength={field.maxLength}
             required={field.required}
             iconType={field.icon}
             autoFocus={index === 0}

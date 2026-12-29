@@ -133,13 +133,12 @@ export default function ProfileHeader({
           )}
         </motion.div>
 
-        {/* Baris 2 — nama lengkap. Disembunyikan bila sama dengan username
-            (saat ini backend belum punya kolom nama terpisah), supaya tidak
-            tampil dua kali. */}
+        {/* Baris 2 — nama lengkap (opsional). Disembunyikan bila kosong atau
+            sama dengan username, supaya tidak tampil dua kali. */}
         {user.name !== username && (
           <motion.p
             variants={item}
-            className="mt-2 text-center font-semibold text-brand-700 sm:text-left"
+            className="mt-2 text-center font-semibold wrap-anywhere text-brand-700 sm:text-left"
           >
             {user.name}
           </motion.p>

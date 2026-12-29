@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import Button from "@/components/ui/Button";
+import ActionButton from "@/components/admin/shared/ActionButton";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import DataTable from "@/components/admin/shared/DataTable";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
@@ -63,7 +65,7 @@ export default function FeedCategoriesPage() {
   const columns: TableColumn<Category>[] = [
     {
       key: "name",
-      header: "Category Name",
+      header: "Nama Kategori",
       render: (row) => <span className="text-heading font-medium">{row.name}</span>,
     },
     {
@@ -83,25 +85,19 @@ export default function FeedCategoriesPage() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "Aksi",
       render: (row) => (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <ActionButton
+            kind="edit"
+            label={`Ubah kategori ${row.name}`}
             onClick={() => setForm(row)}
-            aria-label={`Ubah kategori ${row.name}`}
-            className="text-muted hover:bg-admin-bg hover:text-primary rounded-lg p-1.5"
-          >
-            <Pencil size={16} />
-          </button>
-          <button
-            type="button"
+          />
+          <ActionButton
+            kind="delete"
+            label={`Hapus kategori ${row.name}`}
             onClick={() => setDeleteTarget(row)}
-            aria-label={`Hapus kategori ${row.name}`}
-            className="text-muted rounded-lg p-1.5 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 size={16} />
-          </button>
+          />
         </div>
       ),
     },
@@ -110,17 +106,15 @@ export default function FeedCategoriesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Feed Categories"
-        subtitle="Manage the dynamic categories for the Teman Tumbuh activity feed."
+        title="Kategori Feed"
+        subtitle="Kelola kategori untuk mengelompokkan postingan di feed."
         actions={
-          <button
-            type="button"
+          <Button
+            icon={<Plus size={16} aria-hidden="true" />}
             onClick={() => setForm("new")}
-            className="bg-primary hover:bg-primary-hover flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"
           >
-            <Plus size={16} />
-            Create Category
-          </button>
+            Buat Kategori
+          </Button>
         }
       />
 
@@ -131,7 +125,7 @@ export default function FeedCategoriesPage() {
       )}
 
       <DataTable
-        title="All Categories"
+        title="Semua Kategori"
         columns={columns}
         data={pageRows}
         loading={categoriesQuery.isPending}
@@ -144,7 +138,7 @@ export default function FeedCategoriesPage() {
         total={categories.length}
         perPage={PER_PAGE}
         onPageChange={setPage}
-        label="categories"
+        label="kategori"
       />
 
       <ConfirmDialog

@@ -26,7 +26,7 @@ export default function DataTable<T extends { id: string }>({
   data,
   loading,
   headerActions,
-  emptyMessage = "No data found.",
+  emptyMessage = "Belum ada data.",
 }: DataTableProps<T>) {
   if (loading) {
     return (

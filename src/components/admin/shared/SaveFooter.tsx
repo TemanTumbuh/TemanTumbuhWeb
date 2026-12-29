@@ -8,7 +8,7 @@ interface SaveFooterProps {
 }
 
 export default function SaveFooter({
-  message = "Changes are not saved until you click the 'Save Changes' button.",
+  message = "Perubahan baru tersimpan setelah kamu klik “Simpan Perubahan”.",
   rightContent,
 }: SaveFooterProps) {
   return (

@@ -70,9 +70,8 @@ export function clearSession(): void {
 }
 
 // ---- Sesi diputus server ----
-// Refresh token ditolak padahal user sedang login: token kedaluwarsa, atau
-// (sejak backend 541e516, 1 perangkat per akun) akun dipakai login di
-// perangkat lain. Ditandai supaya halaman login bisa menjelaskan alasannya.
+// Refresh token ditolak padahal user sedang login: token kedaluwarsa atau
+// dicabut (mis. "keluar dari semua perangkat"). Ditandai supaya halaman login bisa menjelaskan alasannya.
 const SESSION_ENDED_KEY = "tt.sessionEnded";
 export const SESSION_ENDED_EVENT = "tt:session-ended";
 

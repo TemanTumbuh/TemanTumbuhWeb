@@ -48,8 +48,7 @@ export default function LoginPage() {
           role="status"
           className="mt-6 rounded-lg bg-amber-50 px-3 py-2.5 text-[0.75rem] text-amber-800 sm:mt-7 sm:px-4"
         >
-          Sesimu sudah berakhir. Bisa jadi akunmu baru saja dipakai masuk di perangkat lain.
-          Silakan masuk lagi.
+          Sesimu sudah berakhir. Silakan masuk lagi.
         </div>
       )}
       <AuthForm type="login" onSubmit={handleLogin} />

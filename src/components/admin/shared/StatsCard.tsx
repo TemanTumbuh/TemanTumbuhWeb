@@ -3,11 +3,22 @@
 import React from "react";
 import { motion } from "framer-motion";
 
+/** Warna kotak ikon, supaya tiap kartu mudah dibedakan. */
+export type StatsTone = "green" | "blue" | "purple" | "amber";
+
+const ICON_TONE: Record<StatsTone, string> = {
+  green: "bg-brand-100 text-primary",
+  blue: "bg-blue-100 text-info",
+  purple: "bg-purple-100 text-purple-700",
+  amber: "bg-amber-100 text-warning",
+};
+
 interface StatsCardProps {
   label: string;
   value: string | number;
   change?: string;
   icon?: React.ReactNode;
+  tone?: StatsTone;
   changeColor?: "positive" | "negative" | "neutral";
   progress?: number;
 }
@@ -17,6 +28,7 @@ export default function StatsCard({
   value,
   change,
   icon,
+  tone = "green",
   changeColor = "neutral",
   progress,
 }: StatsCardProps) {
@@ -40,12 +52,12 @@ export default function StatsCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
-      className="rounded-3xl border border-admin-border bg-white p-6 shadow-sm transition hover:shadow-md"
+      className="h-full rounded-3xl border border-admin-border bg-white p-6 shadow-sm transition hover:shadow-md"
     >
       <div className="flex items-start justify-between">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <p className="mb-2 text-sm font-medium text-muted">{label}</p>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
             <h3 className="text-3xl font-bold text-heading">{value}</h3>
             {change && (
               <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${getTrendColor()}`}>
@@ -56,7 +68,9 @@ export default function StatsCard({
         </div>
 
         {icon && (
-          <div className="rounded-lg bg-brand-50 p-3 text-primary">{icon}</div>
+          <div aria-hidden="true" className={`shrink-0 rounded-xl p-3 ${ICON_TONE[tone]}`}>
+            {icon}
+          </div>
         )}
       </div>
 

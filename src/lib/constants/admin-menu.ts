@@ -4,52 +4,43 @@
 
 import type { SidebarMenuItemType } from "@/types/admin.types";
 
+// Gallery & About Us disembunyikan sampai Fase 2. Halamannya masih ada di
+// src/app/admin; URL-nya dialihkan ke /admin lewat `redirects` di next.config.ts.
+// Untuk menampilkan lagi: tambahkan item di sini (ikon Images / Info) dan hapus redirect-nya.
 export const ADMIN_MENU_ITEMS: SidebarMenuItemType[] = [
   {
     id: "dashboard",
-    label: "Home",
+    label: "Beranda",
     icon: "BarChart3",
     href: "/admin",
   },
   {
     id: "users",
-    label: "User Management",
+    label: "Kelola Anggota",
     icon: "Users",
     href: "/admin/users",
   },
   {
     id: "roles",
-    label: "Roles & Permissions",
+    label: "Role & Izin",
     icon: "ShieldCheck",
     href: "/admin/roles",
   },
   {
     id: "categories",
-    label: "Feed Category",
+    label: "Kategori Feed",
     icon: "Layers",
     href: "/admin/categories",
   },
   {
     id: "faqs",
-    label: "FAQ",
+    label: "Kelola FAQ",
     icon: "HelpCircle",
     href: "/admin/faqs",
   },
   {
-    id: "gallery",
-    label: "Gallery",
-    icon: "Images",
-    href: "/admin/gallery",
-  },
-  {
-    id: "about-us",
-    label: "About Us",
-    icon: "Info",
-    href: "/admin/about-us",
-  },
-  {
     id: "agenda",
-    label: "Upcoming Agenda",
+    label: "Kelola Agenda",
     icon: "Calendar",
     href: "/admin/agenda",
   },

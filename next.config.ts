@@ -33,6 +33,14 @@ const nextConfig: NextConfig = {
     // next/image menolak IP privat secara bawaan; hanya dibuka untuk BE lokal.
     dangerouslyAllowLocalIP: !!localMedia,
   },
+  async redirects() {
+    // Halaman admin yang disembunyikan sampai Fase 2 (lihat admin-menu.ts).
+    return ["/admin/gallery", "/admin/about-us"].map((source) => ({
+      source,
+      destination: "/admin",
+      permanent: false,
+    }));
+  },
   async rewrites() {
     // Proxy same-origin: browser memanggil `/bff/*`, Next server meneruskan ke
     // API dev. Menghindari blokir CORS (backend belum mengirim header CORS).
