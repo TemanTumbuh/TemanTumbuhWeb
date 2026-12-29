@@ -36,16 +36,17 @@ function ProfileSkeleton() {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { currentUser, isLoggedIn, isReady, updateUser } = useAuth();
+  const { currentUser, isLoggedIn, isReady, hasLoggedOut, updateUser } = useAuth();
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   // Redirect menunggu sesi selesai dipulihkan (refresh token → /auth/me);
   // sebelum itu currentUser selalu null walau user sebenarnya login.
   useEffect(() => {
     if (isReady && !isLoggedIn) {
-      router.replace("/login");
+      // Logout dari navbar menuju Beranda; jangan ditimpa ke halaman login.
+      router.replace(hasLoggedOut ? "/" : "/login");
     }
-  }, [isReady, isLoggedIn, router]);
+  }, [isReady, isLoggedIn, hasLoggedOut, router]);
 
   // Jumlah postingan dari /api/users/:id/stats. Sebelum server dev di-deploy
   // ulang endpoint ini 404 → angka disembunyikan, bukan ditampilkan palsu.

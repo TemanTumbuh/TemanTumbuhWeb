@@ -44,6 +44,7 @@ type SessionStatus = "restoring" | "ready";
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [status, setStatus] = useState<SessionStatus>("restoring");
+  const [hasLoggedOut, setHasLoggedOut] = useState(false);
 
   // Pulihkan sesi saat aplikasi dimuat.
   useEffect(() => {
@@ -87,7 +88,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Refresh ditolak server di tab ini (mis. login di perangkat lain) → keluar.
+  // Refresh ditolak server di tab ini (kedaluwarsa atau dicabut) → keluar.
   useEffect(() => {
     const handleEnded = () => setCurrentUser(null);
     window.addEventListener(SESSION_ENDED_EVENT, handleEnded);
@@ -99,6 +100,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setSession(result);
     announceAccessToken(result.accessToken);
     const user = normalizeUser(result.user);
+    setHasLoggedOut(false);
     setCurrentUser(user);
     return user;
   }, []);
@@ -109,6 +111,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setSession(result);
       announceAccessToken(result.accessToken);
       const user = normalizeUser(result.user);
+      setHasLoggedOut(false);
       setCurrentUser(user);
       return user;
     },
@@ -119,6 +122,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const refreshToken = getRefreshToken();
     // Sesi lokal dihapus dulu supaya UI langsung keluar, walau server lambat.
     clearSession();
+    setHasLoggedOut(true);
     setCurrentUser(null);
     if (refreshToken) {
       try {
@@ -142,6 +146,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         login,
         register,
         logout,
+        hasLoggedOut,
         updateUser,
       }}
     >
