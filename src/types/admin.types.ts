@@ -13,28 +13,6 @@ export interface AdminUser {
   permissions: string[];
 }
 
-export interface DashboardStats {
-  totalUsers: number;
-  activeUsers: number;
-  growthRate: string;
-  newRegistrations: number;
-  dailyInteractions: number;
-  upcomingEvents: number;
-  unsolvedTickets: number;
-}
-
-export interface RecentActivity {
-  id: string;
-  type: "comment" | "post" | "join" | "system";
-  user: {
-    id: string;
-    name: string;
-    avatar?: string;
-  };
-  action: string;
-  timestamp: Date;
-}
-
 export interface SidebarMenuItemType {
   id: string;
   label: string;
@@ -50,24 +28,6 @@ export interface AdminContextType {
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
   logout: () => void;
-}
-
-export interface AgendaItem {
-  id: string;
-  date: string;
-  day: string;
-  title: string;
-  time: string;
-  location?: string;
-}
-
-export interface ActiveUser {
-  id: string;
-  avatar: string;
-  name: string;
-  status: string;
-  joined: string;
-  points: number;
 }
 
 export interface PaginationMeta {

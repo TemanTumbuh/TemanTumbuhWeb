@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { ShieldCheck, Users } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import UserAvatar from "@/components/UserAvatar";
+import ActionButton from "@/components/admin/shared/ActionButton";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatsCard from "@/components/admin/shared/StatsCard";
 import DataTable from "@/components/admin/shared/DataTable";
+import RoleBadge from "@/components/admin/shared/RoleBadge";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
 import Pagination from "@/components/admin/shared/Pagination";
 import FilterBar from "@/components/admin/shared/FilterBar";
@@ -69,14 +70,9 @@ export default function UserManagementPage() {
     },
     onError: (err) => {
       setDeleteTarget(null);
-      setNotice(friendlyError(err, "User gagal dihapus."));
+      setNotice(friendlyError(err, "Anggota gagal dihapus."));
     },
   });
-
-  const roleName = (id: number | null) => {
-    if (id == null) return "-";
-    return roles.data?.find((r) => r.id === id)?.name ?? `Role #${id}`;
-  };
 
   const users = usersQuery.data?.users ?? [];
   const meta = usersQuery.data?.meta;
@@ -84,7 +80,7 @@ export default function UserManagementPage() {
   const columns: TableColumn<UserDto>[] = [
     {
       key: "member",
-      header: "Member",
+      header: "Anggota",
       render: (row) => (
         <div className="flex items-center gap-3">
           <UserAvatar src={row.avatar_url ?? undefined} name={row.username} size={36} />
@@ -99,14 +95,15 @@ export default function UserManagementPage() {
       key: "role",
       header: "Role",
       render: (row) => (
-        <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold uppercase text-gray-600">
-          {roleName(row.role_id)}
-        </span>
+        <RoleBadge
+          role={roles.data?.find((r) => r.id === row.role_id)}
+          fallback={row.role_id == null ? "-" : `Role #${row.role_id}`}
+        />
       ),
     },
     {
       key: "joinedDate",
-      header: "Joined Date",
+      header: "Bergabung",
       render: (row) => joinedFormat.format(new Date(row.created_at)),
     },
     {
@@ -126,33 +123,25 @@ export default function UserManagementPage() {
         const isSelf = row.id === currentUser?.id;
         return (
           <div className="flex items-center gap-2">
-            <Link
+            <ActionButton
+              kind="view"
+              label={`Lihat profil ${row.username}`}
               href={`/u/${row.id}`}
-              aria-label={`Lihat profil ${row.username}`}
-              className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary"
-            >
-              <Eye size={16} />
-            </Link>
-            <button
-              type="button"
+            />
+            <ActionButton
+              kind="edit"
+              label={`Kelola ${row.username}`}
               onClick={() => setEditing(row)}
-              aria-label={`Kelola ${row.username}`}
-              className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary"
-            >
-              <Pencil size={16} />
-            </button>
+            />
             {!isSelf && (
-              <button
-                type="button"
+              <ActionButton
+                kind="delete"
+                label={`Hapus ${row.username}`}
                 onClick={() => {
                   setNotice(null);
                   setDeleteTarget(row);
                 }}
-                aria-label={`Hapus ${row.username}`}
-                className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
-              >
-                <Trash2 size={16} />
-              </button>
+              />
             )}
           </div>
         );
@@ -163,15 +152,24 @@ export default function UserManagementPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="User Management"
-        subtitle="View and manage all registered users in the Teman Tumbuh ecosystem."
+        title="Kelola Anggota"
+        subtitle="Lihat dan kelola semua akun yang terdaftar di Teman Tumbuh."
       />
 
       {/* Hanya angka yang tersedia dari API; statistik pertumbuhan & aktivitas
           masuk Dashboard (Fase 2). */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <StatsCard label="Total Users" value={meta ? meta.total.toLocaleString("id-ID") : "-"} />
-        <StatsCard label="Roles" value={roles.data ? roles.data.length : "-"} />
+        <StatsCard
+          label="Total Anggota"
+          value={meta ? meta.total.toLocaleString("id-ID") : "-"}
+          icon={<Users size={24} />}
+        />
+        <StatsCard
+          label="Jumlah Role"
+          value={roles.data ? roles.data.length : "-"}
+          icon={<ShieldCheck size={24} />}
+          tone="purple"
+        />
       </div>
 
       <div className="space-y-4">
@@ -188,15 +186,15 @@ export default function UserManagementPage() {
           filters={[
             {
               id: "sort",
-              label: "Sort",
+              label: "Urutkan",
               value: sort,
               onChange: (value) => {
                 setSort(value as SortKey);
                 setPage(1);
               },
               options: [
-                { value: "recent", label: "Recently Added" },
-                { value: "oldest", label: "Oldest First" },
+                { value: "recent", label: "Terbaru" },
+                { value: "oldest", label: "Terlama" },
                 { value: "name", label: "Username A–Z" },
               ],
             },
@@ -205,7 +203,7 @@ export default function UserManagementPage() {
 
         {(usersQuery.isError || notice) && (
           <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">
-            {notice ?? friendlyError(usersQuery.error, "Daftar user gagal dimuat.")}
+            {notice ?? friendlyError(usersQuery.error, "Daftar anggota gagal dimuat.")}
           </p>
         )}
 
@@ -226,13 +224,13 @@ export default function UserManagementPage() {
           total={meta?.total ?? 0}
           perPage={PER_PAGE}
           onPageChange={setPage}
-          label="users"
+          label="anggota"
         />
       </div>
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Hapus User"
+        title="Hapus Anggota"
         message={`Hapus akun "${deleteTarget?.username ?? ""}" secara permanen? Tindakan ini tidak bisa dibatalkan.`}
         confirmLabel="Hapus"
         cancelLabel="Batal"
@@ -252,7 +250,7 @@ export default function UserManagementPage() {
       )}
 
       <p className="text-center text-xs text-muted">
-        © 2026 Teman Tumbuh Ecosystem. All rights reserved.
+        © 2026 Teman Tumbuh. Hak cipta dilindungi.
       </p>
     </div>
   );

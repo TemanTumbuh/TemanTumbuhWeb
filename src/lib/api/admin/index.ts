@@ -1,4 +1,3 @@
-export * from "./mocks/dashboardMocks";
 export * from "./mocks/usersMocks";
 export * from "./mocks/categoriesMocks";
 export * from "./mocks/faqsMocks";

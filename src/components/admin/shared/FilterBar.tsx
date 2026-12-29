@@ -59,7 +59,7 @@ export default function FilterBar({ filters, search, actions }: FilterBarProps) 
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted">Showing:</span>
+          <span className="text-sm text-muted">Tampilkan:</span>
           {filters.map((filter) => (
             <select
               key={filter.id}

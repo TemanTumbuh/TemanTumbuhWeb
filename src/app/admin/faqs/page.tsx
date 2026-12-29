@@ -2,8 +2,11 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HelpCircle, Eye, Clock, Plus, Save, Trash2 } from "lucide-react";
+import { HelpCircle, Eye, Clock, Plus } from "lucide-react";
+import Button from "@/components/ui/Button";
+import ActionButton from "@/components/admin/shared/ActionButton";
 import PageHeader from "@/components/admin/shared/PageHeader";
+import SaveButton from "@/components/admin/shared/SaveButton";
 import StatsCard from "@/components/admin/shared/StatsCard";
 import SaveFooter from "@/components/admin/shared/SaveFooter";
 import { friendlyError } from "@/lib/http/friendlyError";
@@ -82,8 +85,8 @@ export default function FaqManagementPage() {
     return (
       <div className="space-y-8">
         <PageHeader
-          title="FAQ Management"
-          subtitle="Configure questions and answers for the platform's help center."
+          title="Kelola FAQ"
+          subtitle="Atur pertanyaan dan jawaban yang tampil di halaman bantuan."
         />
         <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">
           {friendlyError(query.error, "FAQ gagal dimuat.")}
@@ -97,7 +100,7 @@ export default function FaqManagementPage() {
 
 /**
  * Tabel FAQ yang bisa diedit sekaligus lalu disimpan dengan satu tombol.
- * Backend hanya punya endpoint per item, jadi "Save Changes" mengirim
+ * Backend hanya punya endpoint per item, jadi "Simpan Perubahan" mengirim
  * create/update/delete untuk tiap baris yang berubah. Bila sebagian gagal,
  * yang berhasil tetap tercatat dan sisanya bisa dicoba lagi.
  */
@@ -228,40 +231,31 @@ function FaqEditor({
   return (
     <div className="space-y-8">
       <PageHeader
-        title="FAQ Management"
-        subtitle="Configure questions and answers for the platform's help center."
+        title="Kelola FAQ"
+        subtitle="Atur pertanyaan dan jawaban yang tampil di halaman bantuan."
         actions={
           <>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!isDirty || saving}
-              className="flex items-center gap-2 rounded-xl border border-admin-border bg-white px-4 py-2.5 text-sm font-semibold text-sage-600 hover:bg-admin-bg disabled:opacity-50"
-            >
-              <Save size={16} />
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-            <button
-              type="button"
+            <SaveButton dirty={isDirty} saving={saving} onClick={handleSave} />
+            <Button
+              icon={<Plus size={16} aria-hidden="true" />}
               onClick={handleAdd}
               disabled={saving}
-              className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
             >
-              <Plus size={16} />
-              Add New FAQ
-            </button>
+              Tambah FAQ
+            </Button>
           </>
         }
       />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <StatsCard label="Total Questions" value={saved.length} icon={<HelpCircle size={24} />} />
+        <StatsCard label="Total Pertanyaan" value={saved.length} icon={<HelpCircle size={24} />} />
         {/* Backend belum punya status draft: semua FAQ tersimpan langsung tayang. */}
-        <StatsCard label="Live Content" value="Published" icon={<Eye size={24} />} />
+        <StatsCard label="Status Konten" value="Tayang" icon={<Eye size={24} />} tone="blue" />
         <StatsCard
-          label="Last Updated"
+          label="Terakhir Diubah"
           value={formatUpdated(lastUpdated)}
           icon={<Clock size={24} />}
+          tone="amber"
         />
       </div>
 
@@ -281,16 +275,16 @@ function FaqEditor({
           <thead>
             <tr className="border-b border-admin-border bg-admin-bg">
               <th className="w-12 px-4 py-3 text-xs font-semibold uppercase text-muted">#</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase text-muted">Question</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase text-muted">Answer</th>
-              <th className="w-16 px-4 py-3 text-xs font-semibold uppercase text-muted">Actions</th>
+              <th className="px-4 py-3 text-xs font-semibold uppercase text-muted">Pertanyaan</th>
+              <th className="px-4 py-3 text-xs font-semibold uppercase text-muted">Jawaban</th>
+              <th className="w-16 px-4 py-3 text-xs font-semibold uppercase text-muted">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-4 py-10 text-center text-sm text-muted">
-                  Belum ada FAQ. Klik &ldquo;Add New FAQ&rdquo; untuk menambahkan.
+                  Belum ada FAQ. Klik &ldquo;Tambah FAQ&rdquo; untuk menambahkan.
                 </td>
               </tr>
             )}
@@ -311,7 +305,7 @@ function FaqEditor({
                       aria-label={`Pertanyaan ${index + 1}`}
                       aria-invalid={!!errors.question}
                       className={textareaClass(!!errors.question)}
-                      placeholder="Enter question..."
+                      placeholder="Tulis pertanyaan…"
                     />
                     {errors.question && (
                       <p className="mt-1 text-xs text-red-600">{errors.question}</p>
@@ -326,22 +320,19 @@ function FaqEditor({
                       aria-label={`Jawaban ${index + 1}`}
                       aria-invalid={!!errors.answer}
                       className={textareaClass(!!errors.answer)}
-                      placeholder="Enter answer..."
+                      placeholder="Tulis jawaban…"
                     />
                     {errors.answer && <p className="mt-1 text-xs text-red-600">{errors.answer}</p>}
                   </td>
                   <td className="px-4 py-4">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(faq.key)}
-                      disabled={saving}
-                      aria-label={
+                    <ActionButton
+                      kind="delete"
+                      label={
                         faq.question ? `Hapus pertanyaan: ${faq.question}` : "Hapus pertanyaan"
                       }
-                      className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                      onClick={() => handleDelete(faq.key)}
+                      disabled={saving}
+                    />
                   </td>
                 </tr>
               );

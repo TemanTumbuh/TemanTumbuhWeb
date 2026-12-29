@@ -9,7 +9,7 @@ interface ConfirmDialogProps {
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
-  /** Default "Delete" — cocok untuk pemakaian saat ini (semua caller adalah konfirmasi hapus). */
+  /** Default "Hapus" — cocok untuk pemakaian saat ini (semua caller adalah konfirmasi hapus). */
   confirmLabel?: string;
   cancelLabel?: string;
   /** "danger" (merah, default) untuk aksi destruktif, "neutral" untuk konfirmasi non-destruktif. */
@@ -29,8 +29,8 @@ export default function ConfirmDialog({
   message,
   onConfirm,
   onCancel,
-  confirmLabel = "Delete",
-  cancelLabel = "Cancel",
+  confirmLabel = "Hapus",
+  cancelLabel = "Batal",
   variant = "danger",
   loading = false,
 }: ConfirmDialogProps) {

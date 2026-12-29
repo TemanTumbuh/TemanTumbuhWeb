@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import Button from "@/components/ui/Button";
+import ActionButton from "@/components/admin/shared/ActionButton";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import DataTable from "@/components/admin/shared/DataTable";
 import ConfirmDialog from "@/components/admin/shared/ConfirmDialog";
@@ -61,7 +63,7 @@ export default function RolesPage() {
     mutationFn: (id: number) => updateRole(id, { is_default: true }),
     onSuccess: () => {
       refresh();
-      setNotice({ tone: "ok", text: "Role default untuk user baru diperbarui." });
+      setNotice({ tone: "ok", text: "Role default untuk anggota baru diperbarui." });
     },
     onError: (err) => setNotice({ tone: "error", text: friendlyError(err) }),
   });
@@ -112,44 +114,35 @@ export default function RolesPage() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "Aksi",
       render: ({ role: row }) => (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <ActionButton
+            kind="edit"
+            label={`Ubah role ${row.name}`}
             onClick={() => {
               setNotice(null);
               setForm(row);
             }}
-            aria-label={`Ubah role ${row.name}`}
-            className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary"
-          >
-            <Pencil size={16} />
-          </button>
+          />
           {!row.is_default && !row.is_superadmin && (
-            <button
-              type="button"
+            <ActionButton
+              kind="default"
+              label={`Jadikan ${row.name} role default`}
+              title="Jadikan role default untuk anggota baru"
               onClick={() => makeDefault.mutate(row.id)}
               disabled={makeDefault.isPending}
-              aria-label={`Jadikan ${row.name} role default`}
-              title="Jadikan role default untuk user baru"
-              className="rounded-lg p-1.5 text-muted hover:bg-admin-bg hover:text-primary disabled:opacity-50"
-            >
-              <Star size={16} />
-            </button>
+            />
           )}
           {!row.is_system && !row.is_default && (
-            <button
-              type="button"
+            <ActionButton
+              kind="delete"
+              label={`Hapus role ${row.name}`}
               onClick={() => {
                 setNotice(null);
                 setDeleteTarget(row);
               }}
-              aria-label={`Hapus role ${row.name}`}
-              className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
-            >
-              <Trash2 size={16} />
-            </button>
+            />
           )}
         </div>
       ),
@@ -159,21 +152,19 @@ export default function RolesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Roles & Permissions"
+        title="Role & Izin"
         subtitle="Atur role anggota dan izin yang dimiliki tiap role."
         actions={
-          <button
-            type="button"
+          <Button
+            icon={<Plus size={16} aria-hidden="true" />}
             onClick={() => {
               setNotice(null);
               setForm("new");
             }}
             disabled={!permissions.data}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
           >
-            <Plus size={16} />
-            Create Role
-          </button>
+            Buat Role
+          </Button>
         }
       />
 
@@ -189,7 +180,7 @@ export default function RolesPage() {
       )}
 
       <DataTable
-        title="All Roles"
+        title="Semua Role"
         columns={columns}
         data={(roles.data ?? []).map((role) => ({ id: String(role.id), role }))}
         loading={roles.isPending}
@@ -199,7 +190,7 @@ export default function RolesPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Hapus Role"
-        message={`Hapus role "${deleteTarget?.name ?? ""}"? Role yang masih dipakai user tidak bisa dihapus.`}
+        message={`Hapus role "${deleteTarget?.name ?? ""}"? Role yang masih dipakai anggota tidak bisa dihapus.`}
         confirmLabel="Hapus"
         cancelLabel="Batal"
         loading={remove.isPending}
