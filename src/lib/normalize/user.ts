@@ -9,6 +9,8 @@ import { isAllowedImageSrc } from "@/lib/imageHosts";
 export interface UserDto {
   id: string;
   username: string;
+  /** Dikirim sejak BE `0085761`; server lama tidak mengirimnya. */
+  full_name?: string | null;
   /**
    * Hanya dikirim untuk diri sendiri atau admin (G7). Profil orang lain dan
    * daftar user untuk non-admin tidak membawa email.
@@ -45,8 +47,9 @@ function resolveRole(dto: UserDto): User["role"] {
 export function normalizeUser(dto: UserDto): User {
   return {
     id: dto.id,
-    // Backend belum punya nama lengkap; username dipakai sebagai nama tampilan.
-    name: dto.username,
+    // Nama lengkap opsional; bila kosong, username jadi nama tampilan.
+    name: dto.full_name?.trim() || dto.username,
+    fullName: dto.full_name,
     username: dto.username,
     email: dto.email ?? "",
     // UserAvatar jatuh ke inisial bila kosong atau host-nya tidak diizinkan.

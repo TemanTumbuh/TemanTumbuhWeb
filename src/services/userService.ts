@@ -4,6 +4,8 @@ import type { UserDto } from "@/lib/normalize/user";
 /** Field profil yang boleh diubah pemilik akun (`SELF_PATCHABLE_FIELDS` backend). */
 export interface UpdateProfileInput {
   username?: string;
+  /** `null` = hapus nama lengkap. */
+  full_name?: string | null;
   bio?: string | null;
 }
 
@@ -11,6 +13,7 @@ export interface UpdateProfileInput {
 export const PROFILE_RULES = {
   usernameMin: 3,
   usernameMax: 50,
+  fullNameMax: 100,
   bioMax: 200,
 } as const;
 

@@ -41,6 +41,15 @@ export const REGISTER_FIELDS: AuthFieldConfig[] = [
     required: true,
   },
   {
+    label: "Nama Lengkap (opsional)",
+    name: "fullName",
+    type: "text",
+    icon: "user",
+    placeholder: "Nama lengkapmu",
+    autoComplete: "name",
+    maxLength: 100,
+  },
+  {
     label: "Alamat Email",
     name: "email",
     type: "email",

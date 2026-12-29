@@ -32,7 +32,7 @@ interface EditProfileDialogProps {
 
 const FORM_ID = "edit-profile-form";
 
-type FieldErrors = Partial<Record<"username" | "bio", string>>;
+type FieldErrors = Partial<Record<"username" | "fullName" | "bio", string>>;
 
 /** Ubah error API jadi pesan per kolom (409 username, ValidationError Zod). */
 function toFieldErrors(err: unknown): FieldErrors {
@@ -42,6 +42,9 @@ function toFieldErrors(err: unknown): FieldErrors {
   for (const d of err.details) {
     if (d.field === "username") {
       fields.username = `Nama pengguna ${PROFILE_RULES.usernameMin}–${PROFILE_RULES.usernameMax} karakter.`;
+    }
+    if (d.field === "full_name") {
+      fields.fullName = `Nama lengkap maksimal ${PROFILE_RULES.fullNameMax} karakter.`;
     }
     if (d.field === "bio") fields.bio = `Bio maksimal ${PROFILE_RULES.bioMax} karakter.`;
   }
@@ -63,6 +66,7 @@ export default function EditProfileDialog({
   onClose,
 }: EditProfileDialogProps) {
   const [username, setUsername] = useState(user.username ?? "");
+  const [fullName, setFullName] = useState(user.fullName ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -139,6 +143,8 @@ export default function EditProfileDialog({
     // Kirim hanya yang berubah.
     const input: UpdateProfileInput = {};
     if (usernameTrimmed !== (user.username ?? "")) input.username = usernameTrimmed;
+    const fullNameTrimmed = fullName.trim();
+    if (fullNameTrimmed !== (user.fullName ?? "")) input.full_name = fullNameTrimmed || null;
     const bioTrimmed = bio.trim();
     if (bioTrimmed !== (user.bio ?? "")) input.bio = bioTrimmed || null;
 
@@ -233,6 +239,19 @@ export default function EditProfileDialog({
           }
           required
         />
+
+        {/* Server lama tidak mengirim `full_name`, jadi kolomnya disembunyikan. */}
+        {user.fullName !== undefined && (
+          <Input
+            label="Nama Lengkap (opsional)"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Nama lengkapmu"
+            autoComplete="name"
+            maxLength={PROFILE_RULES.fullNameMax}
+            error={fieldErrors.fullName}
+          />
+        )}
 
         <Textarea
           label="Bio"

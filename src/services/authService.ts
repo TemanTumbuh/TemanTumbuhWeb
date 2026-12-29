@@ -9,6 +9,8 @@ export interface AuthResult {
 
 export interface RegisterInput {
   username: string;
+  /** Opsional, maks 100 karakter. */
+  fullName?: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -41,9 +43,12 @@ async function withTokenCollisionRetry<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** `POST /auth/register` — langsung login (backend mengembalikan token). */
-export async function register(input: RegisterInput): Promise<AuthResult> {
+export async function register({ fullName, ...input }: RegisterInput): Promise<AuthResult> {
   const body = await withTokenCollisionRetry(() =>
-    http.post("/auth/register", { ...input }),
+    http.post("/auth/register", {
+      ...input,
+      ...(fullName ? { full_name: fullName } : {}),
+    }),
   );
   return unwrapData<AuthResult>(body);
 }
